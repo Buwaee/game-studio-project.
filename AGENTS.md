@@ -25,6 +25,7 @@ Okuma sırası: bu dosya → `Docs/GOREVLER.md` (iş bölümü + kişiler arası
 - Ana sahne: `Assets/_Project/Scenes/Main_Interrogation.unity`.
 - Kod: `Assets/_Project/Scripts/`, namespace `GameStudio`.
   - `GameManager` — durumlar (CaseFile, Interrogating, Won, Lost), sayaç, olaylar, `SubmitQuestion` / `SubmitAccusation`.
+  - `Debug/DebugChatUI` — geçici test arayüzü (IMGUI, F1 gizler, yalnız editör/geliştirme build'inde). Eren'in `UIManager`'ı gelince kapatılır; o zamana kadar oyunu editörde oynamanın yolu bu.
   - `ApiManager` — OpenAI uyumlu Chat Completions isteği (40 sn zaman aşımı, 429/503'te bir kez yeniden deneme).
   - `PromptManager` — şüpheli seçimi, konuşma geçmişi, şüpheli/ortak/hakem istemleri.
   - `ApiConfig` — anahtarı `openai_config.json`'dan ya da `OPENAI_API_KEY` ortam değişkeninden okur.

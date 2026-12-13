@@ -16,14 +16,11 @@ namespace GameStudio
     {
         [Header("Bağlantılar (boşsa sahnede aranır)")]
         [SerializeField] private GameManager gameManager = null;
-        [SerializeField] private ApiManager apiManager = null;
 
         [Header("Görünüm")]
         [Tooltip("Arayüz görünsün mü? Oyun sırasında F1 ile açılıp kapanır.")]
         [SerializeField] private bool showUI = true;
 
-        // GameManager'daki maxInputChars dışarıya açık değil; sözleşmedeki sınır kullanılıyor.
-        private const int MaxInputChars = 300;
         private const float ReferenceHeight = 1080f;
         private const float AccuseConfirmSeconds = 3f;
         private const float AccuseConfirmMinDelay = 0.4f; // çift tıklamayla yanlışlıkla suçlamayı önler
@@ -44,7 +41,7 @@ namespace GameStudio
         private bool busy;
         private bool hasResult;
         private bool resultWon;
-        private string resultReason = "";
+        private GameOverReason resultReason;
         private string lastError = "";
 
         private readonly List<LogEntry> log = new List<LogEntry>();
@@ -101,7 +98,6 @@ namespace GameStudio
         private void ResolveRefs()
         {
             if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
-            if (apiManager == null) apiManager = FindFirstObjectByType<ApiManager>();
         }
 
         private void Subscribe()
@@ -114,6 +110,7 @@ namespace GameStudio
             gameManager.StateChanged += OnStateChanged;
             gameManager.TimerChanged += OnTimerChanged;
             gameManager.PlayerMessage += OnPlayerMessage;
+            gameManager.PlayerAccusation += OnPlayerAccusation;
             gameManager.SuspectReply += OnSuspectReply;
             gameManager.PartnerHint += OnPartnerHint;
             gameManager.Busy += OnBusy;
@@ -139,6 +136,7 @@ namespace GameStudio
                 gameManager.StateChanged -= OnStateChanged;
                 gameManager.TimerChanged -= OnTimerChanged;
                 gameManager.PlayerMessage -= OnPlayerMessage;
+                gameManager.PlayerAccusation -= OnPlayerAccusation;
                 gameManager.SuspectReply -= OnSuspectReply;
                 gameManager.PartnerHint -= OnPartnerHint;
                 gameManager.Busy -= OnBusy;
@@ -175,6 +173,12 @@ namespace GameStudio
             ResetAccuseConfirm();
         }
 
+        private void OnPlayerAccusation(string text)
+        {
+            if (this == null) return;
+            AddLog(Speaker.Player, "Suçlama: " + text);
+        }
+
         private void OnSuspectReply(string text)
         {
             if (this == null) return;
@@ -201,12 +205,12 @@ namespace GameStudio
             AddLog(Speaker.System, message);
         }
 
-        private void OnGameOver(bool won, string reason)
+        private void OnGameOver(bool won, GameOverReason reason)
         {
             if (this == null) return;
             hasResult = true;
             resultWon = won;
-            resultReason = reason ?? "";
+            resultReason = reason;
             scrollToBottom = true;
         }
 
@@ -271,12 +275,7 @@ namespace GameStudio
                     gameManager.SubmitQuestion(text);
                     break;
                 case PendingAction.Accuse:
-                    // GameManager suçlama için olay yayınlamıyor; gönderilecekse kendi kaydımıza yazıyoruz.
-                    if (gameManager.CurrentState == GameState.Interrogating && !gameManager.IsBusy
-                        && !string.IsNullOrWhiteSpace(text))
-                    {
-                        AddLogRaw(Speaker.Player, "Sen: Suçlama: " + text.Trim());
-                    }
+                    // Kayda yazma PlayerAccusation olayında yapılır (yalnız suçlama kabul edilirse).
                     gameManager.SubmitAccusation(text);
                     break;
             }
@@ -321,7 +320,7 @@ namespace GameStudio
             }
 
             float top = 10f;
-            if (apiManager != null && !apiManager.IsApiValid)
+            if (!gameManager.IsApiValid)
             {
                 GUI.Label(new Rect(20f, top, w - 40f, 34f),
                     "API anahtarı yok: proje kökündeki openai_config.json dosyasına anahtar koy.", warnStyle);
@@ -434,7 +433,7 @@ namespace GameStudio
             GUI.enabled = canType;
 
             GUI.SetNextControlName(InputControlName);
-            string newText = GUI.TextField(fieldRect, inputText ?? "", MaxInputChars, fieldStyle);
+            string newText = GUI.TextField(fieldRect, inputText ?? "", gameManager.MaxInputChars, fieldStyle);
             if (newText != inputText)
             {
                 inputText = newText;
@@ -479,7 +478,7 @@ namespace GameStudio
 
             // Karakter sayacı: "Cevap bekleniyor..." yazısıyla çakışmasın diye sağda.
             GUI.Label(new Rect(area.xMax - 200f, logRect.yMax + 2f, 200f, busyH),
-                (inputText ?? "").Length + " / " + MaxInputChars, counterStyle);
+                (inputText ?? "").Length + " / " + gameManager.MaxInputChars, counterStyle);
         }
 
         private void QueueQuestion()
@@ -521,7 +520,7 @@ namespace GameStudio
             float errH = DrawLastError(area);
 
             bool won = hasResult ? resultWon : state == GameState.Won;
-            string text = hasResult ? TranslateReason(won, resultReason) : (won ? "Kazandın" : "Kaybettin");
+            string text = hasResult ? TranslateReason(resultReason) : (won ? "Kazandın" : "Kaybettin");
 
             Color old = GUI.contentColor;
             GUI.contentColor = won ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.45f, 0.45f);
@@ -543,14 +542,14 @@ namespace GameStudio
             }
         }
 
-        private static string TranslateReason(bool won, string reason)
+        private static string TranslateReason(GameOverReason reason)
         {
             switch (reason)
             {
-                case "correct accusation": return "Doğru suçlama — kazandın";
-                case "wrong accusation": return "Yanlış suçlama — kaybettin";
-                case "lawyer arrived": return "Avukat geldi — süre doldu";
-                default: return won ? "Kazandın" : "Kaybettin";
+                case GameOverReason.CorrectAccusation: return "Doğru suçlama — kazandın";
+                case GameOverReason.WrongAccusation: return "Yanlış suçlama — kaybettin";
+                case GameOverReason.LawyerArrived: return "Avukat geldi — süre doldu, kaybettin";
+                default: return reason.ToString();
             }
         }
 

@@ -16,6 +16,14 @@ namespace GameStudio
         Lost            // Süre bitti ya da yanlış suçlama
     }
 
+    // Oyunun neden bittiği. Kazanma yalnız CorrectAccusation'da olur.
+    public enum GameOverReason
+    {
+        CorrectAccusation,  // Doğru suçlama (kazandı)
+        WrongAccusation,    // Yanlış suçlama (kaybetti)
+        LawyerArrived       // Süre doldu, avukat geldi (kaybetti)
+    }
+
     public class GameManager : MonoBehaviour
     {
         [Header("Bağlantılar")]
@@ -37,16 +45,26 @@ namespace GameStudio
         public event Action<GameState> StateChanged;
         public event Action<float> TimerChanged;        // kalan saniye
         public event Action<string> PlayerMessage;      // oyuncunun gönderdiği soru
+        public event Action<string> PlayerAccusation;   // değerlendirmeye alınan suçlama (kırpılmış metin)
         public event Action<string> SuspectReply;       // şüphelinin cevabı
         public event Action<string> PartnerHint;        // ortağın ipucu
         public event Action<bool> Busy;                 // true: cevap bekleniyor, giriş kilitlenmeli
         public event Action<string> ErrorRaised;        // oyuncuya gösterilecek hata
-        public event Action<bool, string> GameOver;     // (kazandı mı, sebep)
+        public event Action<bool, GameOverReason> GameOver; // (kazandı mı, sebep); kazandı == (sebep == CorrectAccusation)
 
         // ---- Durum bilgisi (arayüz geç abone olursa buradan okuyabilir) ----
         public GameState CurrentState { get; private set; }
         public float RemainingSeconds { get; private set; }
         public bool IsBusy { get; private set; }
+
+        // Yazı kutusunun karakter sınırı (arayüz bunu kullanır, sayıyı kopyalamaz).
+        public int MaxInputChars => maxInputChars;
+
+        // API anahtarı geçerli mi? (ApiManager atanmamışsa false)
+        public bool IsApiValid
+        {
+            get { return apiManager != null && apiManager.IsApiValid; }
+        }
 
         public SuspectProfile CurrentSuspect
         {
@@ -60,11 +78,6 @@ namespace GameStudio
         private bool IsGameOver
         {
             get { return CurrentState == GameState.Won || CurrentState == GameState.Lost; }
-        }
-
-        private bool IsApiValid
-        {
-            get { return apiManager != null && apiManager.IsApiValid; }
         }
 
         private void Start()
@@ -107,7 +120,7 @@ namespace GameStudio
 
             if (RemainingSeconds <= 0f)
             {
-                EndGame(false, "lawyer arrived");
+                EndGame(GameOverReason.LawyerArrived);
                 return;
             }
 
@@ -191,6 +204,9 @@ namespace GameStudio
 
             string accusation = CleanInput(text);
 
+            // Suçlama kabul edildi, değerlendirmeye gidiyor; arayüz bunu kayda yazabilir.
+            if (PlayerAccusation != null) PlayerAccusation(accusation);
+
             if (!IsApiValid)
             {
                 // API yoksa doğrudan anahtar kelime yedeğine geç.
@@ -255,14 +271,7 @@ namespace GameStudio
 
         private void FinishAccusation(bool correct)
         {
-            if (correct)
-            {
-                EndGame(true, "correct accusation");
-            }
-            else
-            {
-                EndGame(false, "wrong accusation");
-            }
+            EndGame(correct ? GameOverReason.CorrectAccusation : GameOverReason.WrongAccusation);
         }
 
         // Ortağa konuşma dökümünü gönderip ipucu ister. İstek gönderildiyse true döner.
@@ -297,12 +306,15 @@ namespace GameStudio
             return true;
         }
 
-        private void EndGame(bool won, string reason)
+        private void EndGame(GameOverReason reason)
         {
             if (IsGameOver)
             {
                 return;
             }
+
+            bool won = reason == GameOverReason.CorrectAccusation;
+            Debug.Log("[GameManager] Oyun bitti: " + reason + (won ? " (kazandı)" : " (kaybetti)"));
 
             judging = false;
             SetBusy(false);

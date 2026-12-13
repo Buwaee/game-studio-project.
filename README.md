@@ -5,14 +5,14 @@ Dört kişilik okul projesi için Unity başlangıç reposu.
 | Ayar | Değer |
 | --- | --- |
 | Unity Editor | **6000.3.27f2 — Unity 6.3 LTS** |
-| Proje modu | 3D |
+| Proje modu | 2D |
 | Render pipeline | Built-in |
-| Başlangıç sahnesi | `Assets/Scenes/Main.unity` |
+| Başlangıç sahnesi | `Assets/_Project/Scenes/Main_Interrogation.unity` |
 | Sürüm kontrolü | Git / GitHub |
 
-Bu repo kamera ve ışık içeren bir başlangıç sahnesi, Unity proje ayarları
-ve Git yapılandırması içerir. Oyun mekanikleri geliştirme sırasında eklenecektir.
-Paket manifestinde yalnızca Unity Editor ile gelen yerleşik modüller bulunur.
+Bu repo 2D sorgu sahnesi (kamera + oyun yöneticileri), çekirdek oynanış betikleri, Unity proje ayarları
+ve Git yapılandırması içerir. Görev dağılımı için `Docs/GOREVLER.md` dosyasına bakın.
+Paket manifestinde Unity Editor ile gelen yerleşik modüller ve UI paketi (`com.unity.ugui`, TextMeshPro dahil) bulunur.
 
 ## İlk kurulum
 
@@ -29,8 +29,8 @@ Paket manifestinde yalnızca Unity Editor ile gelen yerleşik modüller bulunur.
    kullan ve klonladığın ana klasörü seç. Seçtiğin klasörün içinde
    `Assets`, `Packages` ve `ProjectSettings` bulunmalı.
 5. Projeyi **6000.3.27f2** ile aç. İlk içe aktarma işleminin tamamlanmasını bekle.
-6. Project penceresinden `Assets/Scenes/Main.unity` sahnesini çift tıklayarak aç.
-   Başlangıç sahnesinde **Main Camera** ve **Directional Light** bulunur.
+6. Project penceresinden `Assets/_Project/Scenes/Main_Interrogation.unity` sahnesini çift tıklayarak aç.
+   Sahnede 2D **Main Camera** ve oyun betiklerini taşıyan **Managers** nesnesi bulunur.
    Sahne build listesine de eklenmiştir.
 
 Terminal kullananlar için:

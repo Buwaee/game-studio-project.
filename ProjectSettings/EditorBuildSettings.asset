@@ -6,6 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Main.unity
+    path: Assets/_Project/Scenes/Main_Interrogation.unity
     guid: c3b1d2514b8b4ce5965a772544919a71
   m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0

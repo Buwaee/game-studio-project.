@@ -6,7 +6,7 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 
 ## Bekleyen kararlar
 
-- [ ] **Unity sürümü:** Repo 6000.3.27f2 istiyor; bu bilgisayarda 6000.6.7f1 ve 2022.3 kurulu. Ya 6000.3.27f2 kurulacak ya da ekip 6000.6'ya geçmeye karar verecek.
+- [x] **Unity sürümü:** 6000.3.27f2 bu bilgisayara kuruldu (ekip sürümü korunuyor).
 - [ ] **Suçlama kontrolü:** Varsayılan: oyuncunun suçlaması ayrı bir API çağrısıyla değerlendirilir (EVET/HAYIR); API yoksa anahtar kelime eşleşmesi.
 - [ ] **Model adı:** `openai_config.json` içinden değiştirilebilir; maliyete göre ucuz bir model seçilecek.
 
@@ -15,11 +15,11 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 - [x] Repo bu bilgisayara klonlandı, `feature/project-setup` dalı açıldı
 - [x] Görev dağılımı ve bu takip dosyası yazıldı
 - [x] Proje varsayılan modu 2D yapıldı (`EditorSettings`)
-- [~] `Assets/_Project/` klasör düzeni (Scripts var; Art, Audio, Prefabs, Scenes Unity'de açılınca)
+- [x] `Assets/_Project/` klasör düzeni (Art, Audio, Prefabs, Data, Scenes, Scripts)
 - [x] `.gitignore`'a API anahtar dosyası eklendi + örnek ayar dosyası
-- [ ] Unity'de açıp `Main_Interrogation` sahnesini oluşturmak, build listesine eklemek
-- [ ] `com.unity.ugui` (UI + TextMeshPro) paketini Package Manager'dan eklemek (Eren'in arayüzü için)
-- [ ] İlk açılışta oluşan dosyaları (`packages-lock.json`, ProjectSettings) commit etmek
+- [x] `Main_Interrogation` sahnesi: 2D kamera, Managers (3 betik bağlı), build listesinde tek sahne
+- [x] `com.unity.ugui` 2.0.0 paketi eklendi (TMP Essential Resources ilk kullanımda içe aktarılacak)
+- [~] İlk açılışta oluşan dosyalar (`packages-lock.json`, ProjectSettings, `.meta`) commit bekliyor
 
 ## 2. GameManager.cs (Faz 1)
 
@@ -39,7 +39,7 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 
 - [x] `SuspectProfile` / `PartnerProfile` ScriptableObject'leri (kod yazıldı, Unity'de denenmedi)
 - [x] Rastgele şüpheli seçimi, konuşma geçmişi (kod yazıldı, Unity'de denenmedi)
-- [ ] Efe'nin ilk şüphelisiyle deneme
+- [~] Geçici `Suspect_TEST` (Daniel Reed, sinema yalanı) ile deneme; Efe'nin gerçek şüphelisi bekleniyor
 
 ## 5. Suçlama kontrolü (Faz 1)
 
@@ -65,3 +65,4 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 
 - **2026-12-13:** Repo klonlandı, GDD okundu, görevler dağıtıldı, kurulum ve çekirdek betik iskeletlerine başlandı.
 - **2026-12-13 (devam):** 7 betik yazıldı (`SuspectProfile`, `PartnerProfile`, `ChatMessage`, `ApiConfig`, `ApiManager`, `PromptManager`, `GameManager`). Unity 6000.6 kütüphanelerine karşı 0 hata, 0 uyarı ile derlendi. Kod incelemesinden çıkan düzeltmeler uygulandı: hakeme istem enjeksiyonu, ağ hatasında kaybetmeme, ipucu turunun kaybolmaması, ortağın ipucu notları, tam kelime eşleşmesi. **Sıradaki adım:** Unity'de açmak, sahneyi kurmak, gerçek anahtarla ilk test.
+- **2026-12-13 (sahne):** Unity 6000.3.27f2 kuruldu. Proje bu sürümle 0 derleme hatasıyla açıldı. `Main_Interrogation` sahnesi, klasörler, UI paketi, `Suspect_TEST` ve `Partner_Default` hazır. **Sıradaki adım:** `openai_config.json` dosyasına anahtar konup ilk API testi.

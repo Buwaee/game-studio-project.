@@ -257,7 +257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ebefe0104b790da4bbf38c01215943e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameStudio.ApiManager
-  timeoutSeconds: 20
+  timeoutSeconds: 40
 --- !u!114 &1031456499
 MonoBehaviour:
   m_ObjectHideFlags: 0

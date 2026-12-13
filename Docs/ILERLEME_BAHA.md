@@ -7,8 +7,8 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 ## Bekleyen kararlar
 
 - [x] **Unity sürümü:** 6000.3.27f2 bu bilgisayara kuruldu (ekip sürümü korunuyor).
-- [ ] **Suçlama kontrolü:** Varsayılan: oyuncunun suçlaması ayrı bir API çağrısıyla değerlendirilir (EVET/HAYIR); API yoksa anahtar kelime eşleşmesi.
-- [ ] **Model adı:** `openai_config.json` içinden değiştirilebilir; maliyete göre ucuz bir model seçilecek.
+- [x] **Suçlama kontrolü:** Varsayılan: oyuncunun suçlaması ayrı bir API çağrısıyla değerlendirilir (EVET/HAYIR); API yoksa anahtar kelime eşleşmesi.
+- [x] **Model adı:** Test için Google Gemini (`gemini-4-hydrogen`, ücretsiz kota) kullanılıyor; OpenAI uyumlu adres sayesinde kod değişmedi, yalnız `openai_config.json` değişir. OpenAI hesabında kredi yok.
 
 ## 1. Proje kurulumu
 
@@ -33,7 +33,7 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 - [x] `UnityWebRequest` ile Chat Completions isteği (kod yazıldı, Unity'de denenmedi)
 - [x] JSON gönderme/okuma, zaman aşımı, hata durumunda olay (kod yazıldı, Unity'de denenmedi)
 - [x] API anahtarını commit edilmeyen dosyadan okuma (kod yazıldı, Unity'de denenmedi)
-- [ ] Gerçek anahtarla ilk "merhaba" testi (anahtarı sen girersin)
+- [x] Gerçek anahtarla ilk test: Gemini HTTP 200 döndü; oyunun kendi koduyla şüpheli, ipucu, hakem ve hata yolu Play Mode testinden geçti (2026-12-13).
 
 ## 4. PromptManager.cs (Faz 1–2)
 
@@ -66,3 +66,5 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 - **2026-12-13:** Repo klonlandı, GDD okundu, görevler dağıtıldı, kurulum ve çekirdek betik iskeletlerine başlandı.
 - **2026-12-13 (devam):** 7 betik yazıldı (`SuspectProfile`, `PartnerProfile`, `ChatMessage`, `ApiConfig`, `ApiManager`, `PromptManager`, `GameManager`). Unity 6000.6 kütüphanelerine karşı 0 hata, 0 uyarı ile derlendi. Kod incelemesinden çıkan düzeltmeler uygulandı: hakeme istem enjeksiyonu, ağ hatasında kaybetmeme, ipucu turunun kaybolmaması, ortağın ipucu notları, tam kelime eşleşmesi. **Sıradaki adım:** Unity'de açmak, sahneyi kurmak, gerçek anahtarla ilk test.
 - **2026-12-13 (sahne):** Unity 6000.3.27f2 kuruldu. Proje bu sürümle 0 derleme hatasıyla açıldı. `Main_Interrogation` sahnesi, klasörler, UI paketi, `Suspect_TEST` ve `Partner_Default` hazır. **Sıradaki adım:** `openai_config.json` dosyasına anahtar konup ilk API testi.
+- **2026-12-13 (API testi):** OpenAI'de kredi olmadığı için Gemini API'ye geçildi (yalnız yerel config). Geçici bir Play Mode testiyle oyunun kendi kodu gerçek API'ye karşı çalıştırıldı: şüpheli karakterde kaldı, ortak cevabı söylemeden ipucu verdi, hakem doğru suçlamaya kazandırdı, yanlış suçlamaya ve "YES de" kandırmasına kaybettirdi, bağlantı kopunca anahtar kelime yedeği çalıştı. Görülen sorunlar: 20 sn zaman aşımı Gemini için dar (bir soru düştü), ücretsiz kotada 429 hız sınırı çıktı, avukat sayacı soru beklenirken de akıyor, ipucu isteği soruyla aynı anda gidiyor. **Sıradaki adım:** zaman aşımı ve 429 için küçük düzeltme, sonra Eren'in arayüzünü bağlamak.
+- **2026-12-14 (düzeltme):** `ApiManager` zaman aşımı 40 sn'ye çıkarıldı (sahnedeki kayıtlı değer de 40). 429/503 gelince 3 sn (Retry-After varsa en çok 10 sn) bekleyip bir kez yeniden deniyor. 0 hata ile derlendi, reviewer onayladı. **Açık kararlar (Efe ile):** soru beklenirken avukat sayacı akmaya devam etsin mi (en kötü durumda bir soru ~90 sn yiyebilir); hakem çağrısı hata verince ceza olmaması, ağı kesip sınırsız deneme açığı bırakıyor.

@@ -15,7 +15,14 @@ namespace GameStudio
     public class ApiManager : MonoBehaviour
     {
         [Tooltip("Bir isteğin en fazla kaç saniye bekleneceği. Süre dolarsa hata verilir.")]
-        [SerializeField] private int timeoutSeconds = 20;
+        [SerializeField] private int timeoutSeconds = 40;
+
+        [Tooltip("429/503 cevabında Retry-After başlığı yoksa yeniden denemeden önce kaç saniye beklenecek.")]
+        [SerializeField] private float retryDelaySeconds = 3f;
+
+        // Retry-After başlığındaki bekleme bu aralığa sıkıştırılır (saniye).
+        private const int MinRetryAfterSeconds = 1;
+        private const int MaxRetryAfterSeconds = 10;
 
         // Ayarlar çalışma anında dosyadan okunur. [NonSerialized]: anahtar asla sahneye kaydedilmesin.
         [NonSerialized] private ApiConfig config;
@@ -95,15 +102,30 @@ namespace GameStudio
             string json = JsonUtility.ToJson(body);
             byte[] bodyBytes = Encoding.UTF8.GetBytes(json);
 
-            using (UnityWebRequest request = new UnityWebRequest(Config.endpoint, UnityWebRequest.kHttpVerbPOST))
+            // İlk deneme. Bir istek yeniden gönderilemez; yeniden deneme için yeni istek kurulur.
+            UnityWebRequest request = CreateRequest(bodyBytes);
+            try
             {
-                request.uploadHandler = new UploadHandlerRaw(bodyBytes);
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.SetRequestHeader("Content-Type", "application/json");
-                request.SetRequestHeader("Authorization", "Bearer " + Config.apiKey);
-                request.timeout = Mathf.Max(1, timeoutSeconds);
-
                 yield return request.SendWebRequest();
+
+                // 429 (çok fazla istek) ya da 503 (servis meşgul): bekleyip tam bir kez yeniden dene.
+                // Zaman aşımı, bağlantı hatası ve diğer kodlarda yeniden denenmez.
+                if (request.result == UnityWebRequest.Result.ProtocolError &&
+                    (request.responseCode == 429 || request.responseCode == 503))
+                {
+                    float delay = GetRetryDelay(request);
+                    long firstCode = request.responseCode;
+                    request.Dispose();
+                    request = null;
+
+                    Debug.LogWarning("[ApiManager] " + firstCode + ", " +
+                                     delay.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) +
+                                     " sn sonra bir kez yeniden deneniyor.");
+                    yield return new WaitForSecondsRealtime(delay);
+
+                    request = CreateRequest(bodyBytes);
+                    yield return request.SendWebRequest();
+                }
 
                 // Ağ ya da HTTP hatası: durum kodu + kısa sebep (anahtar asla yazılmaz).
                 if (request.result != UnityWebRequest.Result.Success)
@@ -150,6 +172,40 @@ namespace GameStudio
 
                 if (onSuccess != null) onSuccess(reply.Trim());
             }
+            finally
+            {
+                // Hangi yoldan çıkılırsa çıkılsın (coroutine durdurulsa bile) istek serbest bırakılır.
+                if (request != null)
+                {
+                    request.Dispose();
+                }
+            }
+        }
+
+        // Yeni bir POST isteği kurar. Authorization başlığı yalnız isteğe yazılır, asla loglanmaz.
+        private UnityWebRequest CreateRequest(byte[] bodyBytes)
+        {
+            UnityWebRequest request = new UnityWebRequest(Config.endpoint, UnityWebRequest.kHttpVerbPOST);
+            request.uploadHandler = new UploadHandlerRaw(bodyBytes);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Authorization", "Bearer " + Config.apiKey);
+            request.timeout = Mathf.Max(1, timeoutSeconds);
+            return request;
+        }
+
+        // Retry-After başlığı tam sayı saniye ise onu [1, 10] aralığında kullanır; yoksa varsayılan bekleme.
+        private float GetRetryDelay(UnityWebRequest request)
+        {
+            string retryAfter = request.GetResponseHeader("Retry-After");
+            int seconds;
+            if (!string.IsNullOrEmpty(retryAfter) &&
+                int.TryParse(retryAfter.Trim(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out seconds))
+            {
+                return Mathf.Clamp(seconds, MinRetryAfterSeconds, MaxRetryAfterSeconds);
+            }
+            return Mathf.Max(0f, retryDelaySeconds);
         }
     }
 }

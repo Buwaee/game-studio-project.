@@ -19,14 +19,14 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 - [x] `.gitignore`'a API anahtar dosyası eklendi + örnek ayar dosyası
 - [x] `Main_Interrogation` sahnesi: 2D kamera, Managers (3 betik bağlı), build listesinde tek sahne
 - [x] `com.unity.ugui` 2.0.0 paketi eklendi (TMP Essential Resources ilk kullanımda içe aktarılacak)
-- [~] İlk açılışta oluşan dosyalar (`packages-lock.json`, ProjectSettings, `.meta`) commit bekliyor
+- [x] İlk açılışta oluşan dosyalar (`packages-lock.json`, ProjectSettings, `.meta`) commit edildi (PR #2)
 
 ## 2. GameManager.cs (Faz 1)
 
 - [x] Oyun durumları: CaseFile → Interrogating → Won / Lost (kod yazıldı, Unity'de denenmedi)
 - [x] 300 sn avukat sayacı, sıfırda kaybetme (kod yazıldı, Unity'de denenmedi)
 - [x] `SubmitQuestion` / `SubmitAccusation` girişleri, arayüz için olaylar (kod yazıldı, Unity'de denenmedi)
-- [ ] Unity'de sahneye bağlayıp Play Mode'da denemek
+- [x] Unity'de sahneye bağlayıp Play Mode'da denemek (otomatik test, 2026-12-13)
 
 ## 3. ApiManager.cs (Faz 1)
 

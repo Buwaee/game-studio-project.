@@ -143,3 +143,7 @@ Desktop.ini
 
 # Local IDE state
 .idea/
+
+# Local API key config: never commit
+/openai_config.json
+.env

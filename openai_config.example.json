@@ -1,0 +1,5 @@
+{
+  "apiKey": "BURAYA_KENDI_ANAHTARINIZ",
+  "model": "gpt-6.2-astra",
+  "endpoint": "https://api.openai.com/v1/chat/completions"
+}

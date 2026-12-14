@@ -1,9 +1,11 @@
 // Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
 // Oyunun beyni: durumlar (dava dosyası → sorgu → kazandı/kaybetti), avukat sayacı,
-// ortak ipucu zamanlayıcısı, soru ve suçlama akışı.
+// ortak ipucu zamanlayıcısı, soru ve suçlama akışı, çevrim dışı mod, ruh hâli, yeniden başlatma.
 // Arayüz (UIManager) aşağıdaki olayları dinler ve Submit... metotlarını çağırır.
 
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GameStudio
@@ -41,21 +43,43 @@ namespace GameStudio
         [Tooltip("Soru ve suçlamanın en fazla kaç karakter olabileceği. Uzun metin kesilir.")]
         [SerializeField] private int maxInputChars = 300;
 
+        [Header("Çevrim dışı mod")]
+        [Tooltip("Hazır cevaptan önce en az bekleme (şüpheli 'düşünüyor').")]
+        [SerializeField] private float offlineMinDelay = 0.8f;
+
+        [Tooltip("Hazır cevaptan önce en fazla bekleme.")]
+        [SerializeField] private float offlineMaxDelay = 2f;
+
+        [Tooltip("Cevabın her karakteri için eklenen bekleme (saniye).")]
+        [SerializeField] private float offlineDelayPerChar = 0.006f;
+
+        // Oyuncuya gösterilen metinler (İngilizce).
+        private const string OfflineNoticeText =
+            "The line to headquarters has gone dead. You'll have to work from your prepared questions.";
+        private const string EmptyReplyFallback = "...";
+
         // ---- Arayüzün dinleyeceği olaylar ----
         public event Action<GameState> StateChanged;
         public event Action<float> TimerChanged;        // kalan saniye
         public event Action<string> PlayerMessage;      // oyuncunun gönderdiği soru
         public event Action<string> PlayerAccusation;   // değerlendirmeye alınan suçlama (kırpılmış metin)
-        public event Action<string> SuspectReply;       // şüphelinin cevabı
+        public event Action<string> SuspectReply;       // şüphelinin cevabı (ruh hâli etiketi silinmiş)
         public event Action<string> PartnerHint;        // ortağın ipucu
         public event Action<bool> Busy;                 // true: cevap bekleniyor, giriş kilitlenmeli
         public event Action<string> ErrorRaised;        // oyuncuya gösterilecek hata
         public event Action<bool, GameOverReason> GameOver; // (kazandı mı, sebep); kazandı == (sebep == CorrectAccusation)
 
+        public event Action<bool> OfflineChanged;                              // çevrim dışına geçince true, yeniden başlatmada false
+        public event Action<IReadOnlyList<OfflineQuestion>> ChoicesChanged;    // sorulabilecek hazır sorular değişti
+        public event Action<SuspectMood> MoodChanged;                          // şüphelinin ruh hâli
+        public event Action<string> Notice;                                    // hata olmayan bilgi mesajı
+
         // ---- Durum bilgisi (arayüz geç abone olursa buradan okuyabilir) ----
         public GameState CurrentState { get; private set; }
         public float RemainingSeconds { get; private set; }
         public bool IsBusy { get; private set; }
+        public bool IsOffline { get; private set; }
+        public SuspectMood CurrentMood { get; private set; }
 
         // Yazı kutusunun karakter sınırı (arayüz bunu kullanır, sayıyı kopyalamaz).
         public int MaxInputChars => maxInputChars;
@@ -66,14 +90,56 @@ namespace GameStudio
             get { return apiManager != null && apiManager.IsApiValid; }
         }
 
+        // Bu şüpheliyle çevrim dışı tur başlatılabilir mi (sorulabilir en az bir kök hazır soru var mı)?
+        // Arayüz anahtarsız oyun notunu buna göre seçer.
+        public bool HasPreparedQuestions
+        {
+            get { return HasOfflineQuestions(); }
+        }
+
         public SuspectProfile CurrentSuspect
         {
             get { return promptManager != null ? promptManager.CurrentSuspect : null; }
         }
 
+        public PartnerProfile Partner
+        {
+            get { return promptManager != null ? promptManager.Partner : null; }
+        }
+
+        // Şu an sorulabilecek hazır sorular: sorulmamış + 'requires' sağlanmış.
+        // Yalnız çevrim dışındayken dolu; çevrim içinde boş liste. Asla null değil.
+        public IReadOnlyList<OfflineQuestion> CurrentChoices
+        {
+            get { return BuildChoices(false); }
+        }
+
+        // Şüphelinin suçlama seçenekleri (boş olabilir, asla null değil).
+        public IReadOnlyList<string> AccusationOptions
+        {
+            get
+            {
+                SuspectProfile suspect = CurrentSuspect;
+                if (suspect == null || suspect.accusationOptions == null)
+                {
+                    return Array.Empty<string>();
+                }
+                return suspect.accusationOptions;
+            }
+        }
+
         private float hintTimer;          // son ipucundan beri geçen süre
         private bool hintInFlight;        // ipucu isteği gönderildi, cevap bekleniyor
         private bool judging;             // suçlama değerlendiriliyor (sayaç bu sırada durur)
+
+        // Tur numarası: her yeniden başlatmada artar. Geri çağrılar kendi turlarını yakalar;
+        // tur değiştiyse (oyun yeniden başladıysa) geç gelen cevap yok sayılır.
+        private int round;
+
+        private readonly HashSet<string> askedIds = new HashSet<string>(); // çevrim dışında sorulmuş soru id'leri
+        private int offlineHintIndex;     // sıradaki çevrim dışı ipucu
+        private Coroutine offlineReplyRoutine;
+        private string pendingChoiceId;   // cevabı beklenen çevrim dışı sorunun id'si (iptalde geri alınır)
 
         private bool IsGameOver
         {
@@ -87,18 +153,7 @@ namespace GameStudio
                 Debug.LogError("[GameManager] ApiManager ve PromptManager Inspector'dan atanmalı.");
             }
 
-            RemainingSeconds = lawyerTimeSeconds;
-            hintTimer = 0f;
-
-            // Init: şüpheliyi seç, dava dosyası ekranına geç.
-            SuspectProfile suspect = promptManager != null ? promptManager.SelectRandomSuspect() : null;
-            if (suspect == null)
-            {
-                RaiseError("Şüpheli bulunamadı. PromptManager'a bir SuspectProfile atayın.");
-            }
-
-            SetState(GameState.CaseFile);
-            if (TimerChanged != null) TimerChanged(RemainingSeconds);
+            ResetRound();
         }
 
         private void Update()
@@ -108,8 +163,9 @@ namespace GameStudio
                 return;
             }
 
-            // Suçlama değerlendirilirken sayaç durur (oyuncu cevabı beklerken süre yemesin).
-            if (judging)
+            // Şüphelinin cevabı beklenirken ya da suçlama değerlendirilirken sayaçlar durur
+            // (yavaş API oyuncunun süresini yemesin).
+            if (IsBusy || judging)
             {
                 return;
             }
@@ -125,7 +181,7 @@ namespace GameStudio
             }
 
             // Ortak ipucu zamanlayıcısı
-            // Sayaç yalnız istek gerçekten gönderildiyse sıfırlanır; gönderilemezse
+            // Sayaç yalnız ipucu gerçekten verildiyse/istendiyse sıfırlanır; olmazsa
             // şartlar uygun olduğu ilk anda tekrar denenir (ipucu turu kaybolmaz).
             hintTimer += Time.deltaTime;
             if (hintTimer >= hintIntervalSeconds && TryRequestHint())
@@ -144,17 +200,32 @@ namespace GameStudio
 
             if (CurrentSuspect == null)
             {
-                RaiseError("Şüpheli seçilmediği için sorgu başlatılamıyor.");
+                RaiseError("No suspect on file. The interrogation can't begin.");
                 return;
             }
 
             RemainingSeconds = lawyerTimeSeconds;
             hintTimer = 0f;
+
+            // Anahtar yoksa ve hazır sorular varsa tur baştan çevrim dışı oynanır.
+            // (IsOffline, StateChanged'den önce atanır ki arayüz doğru paneli açsın.)
+            bool goOffline = !IsApiValid && HasOfflineQuestions();
+            if (goOffline)
+            {
+                IsOffline = true;
+            }
+
             SetState(GameState.Interrogating);
             if (TimerChanged != null) TimerChanged(RemainingSeconds);
+
+            if (goOffline)
+            {
+                AnnounceOffline();
+            }
         }
 
-        // Oyuncunun sorusu.
+        // Oyuncunun serbest yazılı sorusu (çevrim içi mod).
+        // Çevrim dışındayken yok sayılır ve kısa bir Notice verilir; çevrim dışında SubmitChoice kullanılır.
         public void SubmitQuestion(string text)
         {
             if (CurrentState != GameState.Interrogating || IsBusy || judging || string.IsNullOrWhiteSpace(text))
@@ -162,43 +233,184 @@ namespace GameStudio
                 return;
             }
 
+            if (IsOffline)
+            {
+                RaiseNotice("The line is dead. Pick one of your prepared questions.");
+                return;
+            }
+
             string question = CleanInput(text);
 
             if (!IsApiValid)
             {
-                // TODO (Faz 3): API yokken Efe'nin dallanan diyalog ağaçlarına geç.
-                RaiseError("Yapay zekâ bağlantısı yok: API anahtarı bulunamadı. Proje köküne openai_config.json koyun ya da OPENAI_API_KEY ortam değişkenini ayarlayın.");
+                if (HasOfflineQuestions())
+                {
+                    GoOffline();
+                    return;
+                }
+
+                RaiseError("No connection to the suspect: the API key is missing. Put openai_config.json in the project folder or set the OPENAI_API_KEY environment variable.");
                 return;
             }
 
             if (PlayerMessage != null) PlayerMessage(question);
             SetBusy(true);
 
+            int myRound = round;
             apiManager.SendChat(
                 promptManager.BuildSuspectMessages(question),
                 reply =>
                 {
-                    // Oyun bitmişse geç gelen cevabı yok say.
-                    if (IsGameOver) return;
+                    // Oyun yeniden başladıysa ya da bittiyse geç gelen cevabı yok say.
+                    if (myRound != round || IsGameOver) return;
 
+                    SuspectMood mood;
+                    string cleaned;
+                    bool hasMood = PromptManager.TryExtractMood(reply, out mood, out cleaned);
+                    if (!hasMood) mood = CurrentMood;
+
+                    // Geçmişe ham (etiketli) cevap yazılır; etiket yoksa o anki ruh hâlinin etiketi eklenir.
+                    // Etiket silinince metin boş kalıyorsa geçmişe de yedek metin yazılır.
+                    string forHistory = reply;
+                    if (string.IsNullOrWhiteSpace(cleaned))
+                    {
+                        cleaned = EmptyReplyFallback;
+                        forHistory = EmptyReplyFallback;
+                    }
+
+                    promptManager.AddSuspectExchange(question, forHistory, mood);
                     SetBusy(false);
-                    promptManager.AddExchange(question, reply);
-                    if (SuspectReply != null) SuspectReply(reply);
+                    if (SuspectReply != null) SuspectReply(cleaned);
+                    if (hasMood) SetMood(mood);
                 },
                 error =>
                 {
-                    if (IsGameOver) return;
+                    if (myRound != round || IsGameOver) return;
 
+                    // ApiManager'ın hata metni Türkçe; oyuncuya değil yalnız loga yazılır.
+                    Debug.LogWarning("[GameManager] Şüpheli cevap vermedi. " + error);
                     SetBusy(false);
-                    RaiseError("Şüpheli cevap vermedi. " + error);
+
+                    // Düşen soru geçmişe eklenmez. Hazır sorular varsa tur çevrim dışında sürer.
+                    if (HasOfflineQuestions())
+                    {
+                        GoOffline();
+                    }
+                    else
+                    {
+                        RaiseError("The suspect didn't answer. Try asking again.");
+                    }
                 });
         }
 
-        // Oyuncunun suçlaması (gizli çelişkiyi bulduğunu iddia ettiği an).
+        // Çevrim dışı modda oyuncunun hazır soru seçimi.
+        public void SubmitChoice(string id)
+        {
+            if (CurrentState != GameState.Interrogating || !IsOffline || IsBusy || judging || string.IsNullOrWhiteSpace(id))
+            {
+                return;
+            }
+
+            // Pasif nesnede coroutine başlatılamaz; soru kaybolmasın diye hiçbir şey yapmadan dön.
+            if (!isActiveAndEnabled)
+            {
+                Debug.LogWarning("[GameManager] GameManager pasif, çevrim dışı soru gönderilemedi.");
+                return;
+            }
+
+            string wanted = id.Trim();
+            OfflineQuestion choice = null;
+            foreach (OfflineQuestion q in BuildChoices(false))
+            {
+                if (q.id.Trim() == wanted)
+                {
+                    choice = q;
+                    break;
+                }
+            }
+
+            if (choice == null)
+            {
+                return;
+            }
+
+            pendingChoiceId = choice.id.Trim();
+            askedIds.Add(pendingChoiceId);
+
+            string question = choice.question ?? "";
+            string reply = string.IsNullOrWhiteSpace(choice.reply) ? EmptyReplyFallback : choice.reply.Trim();
+
+            if (PlayerMessage != null) PlayerMessage(question);
+            SetBusy(true);
+
+            if (offlineReplyRoutine != null) StopCoroutine(offlineReplyRoutine);
+            offlineReplyRoutine = StartCoroutine(OfflineReplyRoutine(round, question, reply, choice.mood));
+        }
+
+        // Şüpheli "düşünüyor": cevap uzunluğuna göre kısa bekleme, sonra hazır cevap.
+        // Sıra çevrim içi yolla aynı: Busy(false) → geçmiş → SuspectReply → ruh hâli → ChoicesChanged.
+        private IEnumerator OfflineReplyRoutine(int myRound, string question, string reply, SuspectMood mood)
+        {
+            float delay = Mathf.Clamp(offlineMinDelay + reply.Length * offlineDelayPerChar,
+                offlineMinDelay, Mathf.Max(offlineMinDelay, offlineMaxDelay));
+            yield return new WaitForSeconds(delay);
+
+            if (myRound != round || IsGameOver)
+            {
+                yield break;
+            }
+
+            offlineReplyRoutine = null;
+            pendingChoiceId = null;
+            SetBusy(false);
+            if (promptManager != null) promptManager.AddSuspectExchange(question, reply, mood);
+            if (SuspectReply != null) SuspectReply(reply);
+            SetMood(mood);
+            RaiseChoicesChanged();
+        }
+
+        // Nesne kapanırsa askıdaki çevrim dışı cevap iptal edilir: Busy bırakılır, soru yeniden sorulabilir olur.
+        private void OnDisable()
+        {
+            if (offlineReplyRoutine == null)
+            {
+                return;
+            }
+
+            StopCoroutine(offlineReplyRoutine);
+            offlineReplyRoutine = null;
+            if (!string.IsNullOrEmpty(pendingChoiceId))
+            {
+                askedIds.Remove(pendingChoiceId);
+                pendingChoiceId = null;
+            }
+
+            // Sahne kapanırken (Play durdurma, sahne boşaltma) olay tetiklenmez; dinleyiciler
+            // yok edilmekte olan nesnelere dokunmasın. Alan sıfırlaması her durumda yapılır.
+            if (gameObject.scene.isLoaded)
+            {
+                SetBusy(false);
+                RaiseChoicesChanged();
+            }
+            else
+            {
+                IsBusy = false;
+            }
+        }
+
+        // Oyuncunun yazılı suçlaması (gizli çelişkiyi bulduğunu iddia ettiği an).
         public void SubmitAccusation(string text)
         {
             if (CurrentState != GameState.Interrogating || IsBusy || judging || string.IsNullOrWhiteSpace(text))
             {
+                return;
+            }
+
+            // Çevrim dışında hazır suçlama seçenekleri varsa yazılı suçlama değerlendirilmez
+            // (anahtar kelime tahminiyle kazanma açığı kapansın); oyuncu seçeneklerden seçer.
+            if (IsOffline && AccusationOptions.Count > 0)
+            {
+                RaiseNotice("The line is dead. Choose one of the accusations on file.");
                 return;
             }
 
@@ -207,21 +419,22 @@ namespace GameStudio
             // Suçlama kabul edildi, değerlendirmeye gidiyor; arayüz bunu kayda yazabilir.
             if (PlayerAccusation != null) PlayerAccusation(accusation);
 
-            if (!IsApiValid)
+            if (!IsApiValid || IsOffline)
             {
-                // API yoksa doğrudan anahtar kelime yedeğine geç.
-                FinishAccusation(promptManager.KeywordMatch(accusation));
+                // API yoksa ya da tur çevrim dışındaysa (ve hazır seçenek yoksa) anahtar kelime yedeğine geç.
+                FinishAccusation(promptManager != null && promptManager.KeywordMatch(accusation));
                 return;
             }
 
             judging = true;
             SetBusy(true);
 
+            int myRound = round;
             apiManager.SendChat(
                 promptManager.BuildJudgeMessages(accusation),
                 reply =>
                 {
-                    if (IsGameOver) return;
+                    if (myRound != round || IsGameOver) return;
 
                     judging = false;
                     SetBusy(false);
@@ -229,7 +442,7 @@ namespace GameStudio
                 },
                 error =>
                 {
-                    if (IsGameOver) return;
+                    if (myRound != round || IsGameOver) return;
 
                     judging = false;
                     SetBusy(false);
@@ -243,9 +456,167 @@ namespace GameStudio
                     }
                     else
                     {
-                        RaiseError("Hakem şu an cevap veremiyor, tekrar dene.");
+                        RaiseError("The judge can't rule right now. Try again.");
                     }
                 });
+        }
+
+        // Hazır seçeneklerden suçlama (çevrim dışında asıl yol; çevrim içinde de çalışır).
+        // Geçersiz sıra numarasında sessizce döner, oyuncuyu kaybettirmez.
+        public void SubmitAccusationChoice(int index)
+        {
+            if (CurrentState != GameState.Interrogating || IsBusy || judging)
+            {
+                return;
+            }
+
+            IReadOnlyList<string> options = AccusationOptions;
+            if (index < 0 || index >= options.Count)
+            {
+                return;
+            }
+
+            string text = options[index] ?? "";
+            if (PlayerAccusation != null) PlayerAccusation(text);
+
+            SuspectProfile suspect = CurrentSuspect;
+            FinishAccusation(suspect != null && index == suspect.correctAccusationIndex);
+        }
+
+        // Her durumda çağrılabilir: bekleyen cevapları yok sayar, yeni şüpheli seçer, dava dosyasına döner.
+        public void RestartGame()
+        {
+            Debug.Log("[GameManager] Oyun yeniden başlatılıyor.");
+            ResetRound();
+        }
+
+        // Yeni tur: bütün alanları sıfırlar, sonra olayları tetikler.
+        private void ResetRound()
+        {
+            round++;
+
+            if (offlineReplyRoutine != null)
+            {
+                StopCoroutine(offlineReplyRoutine);
+                offlineReplyRoutine = null;
+            }
+            pendingChoiceId = null;
+
+            hintInFlight = false;
+            judging = false;
+            hintTimer = 0f;
+            offlineHintIndex = 0;
+            askedIds.Clear();
+            IsOffline = false;
+            CurrentMood = SuspectMood.Calm;
+            RemainingSeconds = lawyerTimeSeconds;
+
+            // Şüpheliyi seç (geçmiş de temizlenir).
+            SuspectProfile suspect = promptManager != null ? promptManager.SelectRandomSuspect() : null;
+
+            SetBusy(false);
+            if (OfflineChanged != null) OfflineChanged(false);
+            if (MoodChanged != null) MoodChanged(CurrentMood);
+            RaiseChoicesChanged();
+            if (TimerChanged != null) TimerChanged(RemainingSeconds);
+            SetState(GameState.CaseFile);
+
+            if (suspect == null)
+            {
+                RaiseError("No suspect on file. Assign a SuspectProfile to the PromptManager.");
+            }
+        }
+
+        // Tur içinde çevrim dışına kalıcı geçiş (sorgu sürerken).
+        private void GoOffline()
+        {
+            if (IsOffline)
+            {
+                return;
+            }
+
+            IsOffline = true;
+            Debug.Log("[GameManager] Çevrim dışı moda geçildi.");
+            AnnounceOffline();
+        }
+
+        // Çevrim dışına geçişi arayüze bildirir (IsOffline önceden atanmış olmalı).
+        private void AnnounceOffline()
+        {
+            if (OfflineChanged != null) OfflineChanged(true);
+            RaiseNotice(OfflineNoticeText);
+            RaiseChoicesChanged();
+        }
+
+        // Çevrim dışına geçilebilir mi? Şu an sorulabilecek en az bir KÖK soru (requires'ı boş,
+        // id'si dolu, henüz sorulmamış) olmalı; yoksa çevrim dışı tur sıfır seçenekle kilitlenirdi.
+        private bool HasOfflineQuestions()
+        {
+            foreach (OfflineQuestion q in BuildChoices(true))
+            {
+                if (!HasRequirements(q)) return true;
+            }
+            return false;
+        }
+
+        private static bool HasRequirements(OfflineQuestion q)
+        {
+            if (q.requires == null) return false;
+            foreach (string req in q.requires)
+            {
+                if (!string.IsNullOrWhiteSpace(req)) return true;
+            }
+            return false;
+        }
+
+        // Sorulabilecek hazır soruları her seferinde yeni bir listeye toplar.
+        // ignoreOfflineFlag false ise yalnız çevrim dışındayken dolu döner.
+        // Id'ler Trim edilerek karşılaştırılır; boş id'li sorular atlanır, aynı id iki kez varsa yalnız ilki kullanılır.
+        private List<OfflineQuestion> BuildChoices(bool ignoreOfflineFlag = false)
+        {
+            List<OfflineQuestion> list = new List<OfflineQuestion>();
+            SuspectProfile suspect = CurrentSuspect;
+            if ((!IsOffline && !ignoreOfflineFlag) || suspect == null || suspect.offlineQuestions == null)
+            {
+                return list;
+            }
+
+            HashSet<string> seen = new HashSet<string>();
+            foreach (OfflineQuestion q in suspect.offlineQuestions)
+            {
+                if (q == null || string.IsNullOrWhiteSpace(q.id))
+                {
+                    continue;
+                }
+
+                string qid = q.id.Trim();
+                if (!seen.Add(qid) || askedIds.Contains(qid))
+                {
+                    continue;
+                }
+
+                bool unlocked = true;
+                if (q.requires != null)
+                {
+                    foreach (string req in q.requires)
+                    {
+                        if (string.IsNullOrWhiteSpace(req)) continue;
+                        if (!askedIds.Contains(req.Trim()))
+                        {
+                            unlocked = false;
+                            break;
+                        }
+                    }
+                }
+
+                if (unlocked) list.Add(q);
+            }
+            return list;
+        }
+
+        private void RaiseChoicesChanged()
+        {
+            if (ChoicesChanged != null) ChoicesChanged(BuildChoices(false));
         }
 
         // Hakemin cevabı tam olarak "YES" mi? Baştaki/sondaki boşluk, *, ", ., ! temizlenir.
@@ -274,36 +645,67 @@ namespace GameStudio
             EndGame(correct ? GameOverReason.CorrectAccusation : GameOverReason.WrongAccusation);
         }
 
-        // Ortağa konuşma dökümünü gönderip ipucu ister. İstek gönderildiyse true döner.
-        // Şüpheliye soru sorulurken de çalışabilir (paralel istek); yalnız suçlama değerlendirilirken
-        // ya da önceki ipucu beklenirken gönderilmez.
+        // İpucu verir. Çevrim dışında sıradaki hazır ipucunu hemen verir; çevrim içinde ortağa
+        // konuşma dökümünü gönderip ipucu ister. İpucu verildiyse/istek gönderildiyse true döner.
+        // Suçlama değerlendirilirken ya da önceki ipucu beklenirken gönderilmez.
         private bool TryRequestHint()
         {
+            if (IsOffline)
+            {
+                return TryGiveOfflineHint();
+            }
+
             if (promptManager == null || !promptManager.HasPartner || !IsApiValid || judging || hintInFlight)
             {
                 return false;
             }
 
             hintInFlight = true;
+            int myRound = round;
 
             // İpucu isteği Busy olayını tetiklemez: oyuncu bu sırada soru sormaya devam edebilir.
             apiManager.SendChat(
                 promptManager.BuildPartnerMessages(),
                 hint =>
                 {
+                    if (myRound != round) return; // eski turun cevabı yeni turun bayrağını ezmesin
                     hintInFlight = false;
                     if (IsGameOver) return;
 
+                    promptManager.RecordPartnerHint(hint);
                     if (PartnerHint != null) PartnerHint(hint);
                 },
                 error =>
                 {
+                    if (myRound != round) return;
                     hintInFlight = false;
                     // İpucu gelmezse oyuncuyu rahatsız etmiyoruz, sadece logluyoruz.
                     Debug.LogWarning("[GameManager] Ortak ipucu alınamadı. " + error);
                 });
 
             return true;
+        }
+
+        // Çevrim dışı: offlineHints listesinden sıradakini verir. Liste bitince false döner.
+        private bool TryGiveOfflineHint()
+        {
+            SuspectProfile suspect = CurrentSuspect;
+            if (suspect == null || suspect.offlineHints == null)
+            {
+                return false;
+            }
+
+            while (offlineHintIndex < suspect.offlineHints.Length)
+            {
+                string hint = suspect.offlineHints[offlineHintIndex];
+                offlineHintIndex++;
+                if (string.IsNullOrWhiteSpace(hint)) continue;
+
+                if (promptManager != null) promptManager.RecordPartnerHint(hint);
+                if (PartnerHint != null) PartnerHint(hint.Trim());
+                return true;
+            }
+            return false;
         }
 
         private void EndGame(GameOverReason reason)
@@ -315,6 +717,13 @@ namespace GameStudio
 
             bool won = reason == GameOverReason.CorrectAccusation;
             Debug.Log("[GameManager] Oyun bitti: " + reason + (won ? " (kazandı)" : " (kaybetti)"));
+
+            if (offlineReplyRoutine != null)
+            {
+                StopCoroutine(offlineReplyRoutine);
+                offlineReplyRoutine = null;
+                pendingChoiceId = null;
+            }
 
             judging = false;
             SetBusy(false);
@@ -339,10 +748,27 @@ namespace GameStudio
             if (Busy != null) Busy(value);
         }
 
+        private void SetMood(SuspectMood mood)
+        {
+            if (CurrentMood == mood)
+            {
+                return;
+            }
+
+            CurrentMood = mood;
+            if (MoodChanged != null) MoodChanged(mood);
+        }
+
         private void RaiseError(string message)
         {
             Debug.LogWarning("[GameManager] " + message);
             if (ErrorRaised != null) ErrorRaised(message);
+        }
+
+        private void RaiseNotice(string message)
+        {
+            Debug.Log("[GameManager] " + message);
+            if (Notice != null) Notice(message);
         }
     }
 }

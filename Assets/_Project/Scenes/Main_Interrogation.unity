@@ -243,7 +243,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameStudio.PromptManager
   suspects:
-  - {fileID: 11400000, guid: 9998cf04cb74915488d43cd1bf6b7237, type: 2}
+  - {fileID: 11400000, guid: a855c4d37c319cbcfba646471a891864, type: 2}
+  - {fileID: 11400000, guid: c3d1e84dfdc2cf18ad4642dd7f3cd364, type: 2}
+  - {fileID: 11400000, guid: 6fc52cad43026cc3c07bf2398fb34293, type: 2}
   partner: {fileID: 11400000, guid: d0ebed1f137ce5f4a8190b7aac424250, type: 2}
 --- !u!114 &1031456498
 MonoBehaviour:

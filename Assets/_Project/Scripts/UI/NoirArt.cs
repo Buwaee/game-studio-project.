@@ -1,0 +1,313 @@
+// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
+// Arayüzün renk paleti ve çalışma anında kodla çizilen yer tutucu görseller:
+// noir oda arka planı (gradyan + lamba konisi + jaluzi gölgesi + vinyet), şapkalı siluet portresi,
+// ince çerçeve, yuvarlak köşeli zemin ve kenar parlaması. Gerçek görseller gelince yalnız
+// arka plan (Resources/Art/Background_Room) ve SuspectProfile.portrait atanır; bu dosya yedek olarak kalır.
+
+using UnityEngine;
+
+namespace GameStudio
+{
+    internal static class NoirArt
+    {
+        // ---- Palet ----
+        public static readonly Color Ink = new Color(0.035f, 0.045f, 0.075f, 1f);          // en koyu zemin
+        public static readonly Color PanelFill = new Color(0.045f, 0.06f, 0.095f, 0.86f);  // yarı saydam panel
+        public static readonly Color PanelFillDark = new Color(0.02f, 0.028f, 0.045f, 0.9f);
+        public static readonly Color Text = new Color(0.91f, 0.88f, 0.81f, 1f);            // kirli beyaz
+        public static readonly Color TextDim = new Color(0.64f, 0.62f, 0.57f, 1f);
+        public static readonly Color TextFaint = new Color(0.48f, 0.47f, 0.44f, 1f);
+        public static readonly Color Amber = new Color(0.96f, 0.69f, 0.27f, 1f);
+        public static readonly Color AmberSoft = new Color(0.97f, 0.80f, 0.52f, 1f);
+        public static readonly Color AmberFrame = new Color(0.96f, 0.69f, 0.27f, 0.55f);
+        public static readonly Color Danger = new Color(0.88f, 0.24f, 0.21f, 1f);
+        public static readonly Color DangerSoft = new Color(0.96f, 0.50f, 0.45f, 1f);
+        public static readonly Color FrameNeutral = new Color(0.55f, 0.53f, 0.50f, 0.65f);
+        public static readonly Color DetectiveBubble = new Color(0.24f, 0.17f, 0.07f, 0.88f);
+        public static readonly Color SuspectBubble = new Color(0.12f, 0.14f, 0.19f, 0.92f);
+
+        private static Sprite background;
+        private static Sprite silhouette;
+        private static Sprite frame;
+        private static Sprite rounded;
+        private static Sprite edgeGlow;
+
+        // Unity'nin == null denetimi yok edilmiş dokuyu da yakalar; o durumda yeniden üretilir.
+        public static Sprite Background { get { if (background == null) background = MakeBackground(); return background; } }
+        public static Sprite Silhouette { get { if (silhouette == null) silhouette = MakeSilhouette(); return silhouette; } }
+        public static Sprite Frame { get { if (frame == null) frame = MakeFrame(); return frame; } }
+        public static Sprite Rounded { get { if (rounded == null) rounded = MakeRounded(); return rounded; } }
+        public static Sprite EdgeGlow { get { if (edgeGlow == null) edgeGlow = MakeEdgeGlow(); return edgeGlow; } }
+
+        // Üretilen bütün dokuları ve sprite'ları yok eder (editörde Play'den çıkışta UIManager çağırır;
+        // alan yeniden yüklenmesi kapalıyken statik alanlar sonraki Play'de yeniden üretilir).
+        public static void ReleaseAll()
+        {
+            Release(ref background);
+            Release(ref silhouette);
+            Release(ref frame);
+            Release(ref rounded);
+            Release(ref edgeGlow);
+        }
+
+        private static void Release(ref Sprite sprite)
+        {
+            if (sprite != null)
+            {
+                Texture2D tex = sprite.texture;
+                Object.Destroy(sprite);
+                if (tex != null) Object.Destroy(tex);
+            }
+            sprite = null;
+        }
+
+        private static Texture2D NewTexture(int w, int h, string name)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.name = name;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            return tex;
+        }
+
+        private static Sprite ToSprite(Texture2D tex, Vector4 border)
+        {
+            Sprite s = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f),
+                100f, 0, SpriteMeshType.FullRect, border);
+            s.name = tex.name;
+            return s;
+        }
+
+        private static float Smooth(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        // Koyu oda: alttan üste lacivert gradyan, tavandan inen sıcak lamba konisi,
+        // sağ duvarda çapraz jaluzi gölgesi, yerde ışık havuzu, kenarlarda vinyet ve hafif gren.
+        private static Sprite MakeBackground()
+        {
+            const int w = 480, h = 270;
+            Texture2D tex = NewTexture(w, h, "Noir_Background");
+            Color32[] px = new Color32[w * h];
+            System.Random rng = new System.Random(1947);
+            const float aspect = (float)w / h;
+
+            Color bottom = new Color(0.015f, 0.018f, 0.03f);
+            Color top = new Color(0.055f, 0.07f, 0.11f);
+            Color warm = new Color(0.62f, 0.46f, 0.24f);
+            Color cool = new Color(0.30f, 0.36f, 0.48f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = (y + 0.5f) / h;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (x + 0.5f) / w;
+                    Color c = Color.Lerp(bottom, top, v * 0.85f);
+
+                    // Lamba konisi: tepe noktası üst ortada, aşağı doğru genişler ve söner.
+                    float depth = 1.03f - v;
+                    float dx = Mathf.Abs(u - 0.5f) * aspect;
+                    float halfWidth = 0.05f + depth * 0.42f;
+                    float cone = Smooth(halfWidth, halfWidth * 0.55f, dx) * Mathf.Clamp01(1f - depth * 0.8f);
+                    c += warm * (cone * 0.22f);
+
+                    // Lambanın kendisi: tepede küçük sıcak parlama.
+                    float ldx = (u - 0.5f) * aspect;
+                    float ldy = v - 0.975f;
+                    float lamp = Mathf.Exp(-(ldx * ldx + ldy * ldy * 4f) / 0.0025f);
+                    c += warm * (lamp * 0.9f);
+
+                    // Yerde ışık havuzu.
+                    float pdx = (u - 0.5f) * aspect / 0.55f;
+                    float pdy = (v - 0.1f) / 0.12f;
+                    float pool = Mathf.Exp(-(pdx * pdx + pdy * pdy) * 1.6f);
+                    c += warm * (pool * 0.08f);
+
+                    // Sağ duvarda jaluzi gölgesi (soğuk, çapraz şeritler).
+                    if (u > 0.64f && v > 0.22f && v < 0.92f)
+                    {
+                        float band = Mathf.Repeat((v + u * 0.38f) * 16f, 1f);
+                        float stripe = band < 0.45f ? 1f : 0f;
+                        float mask = Smooth(0.64f, 0.72f, u) * Smooth(0.22f, 0.34f, v) * Smooth(0.92f, 0.8f, v);
+                        c += cool * (stripe * mask * 0.06f);
+                    }
+
+                    // Vinyet.
+                    float rx = (u - 0.5f) * 1.25f;
+                    float ry = (v - 0.5f) * 1.1f;
+                    float r = Mathf.Sqrt(rx * rx + ry * ry);
+                    c *= Mathf.Lerp(0.3f, 1f, Smooth(0.78f, 0.25f, r));
+
+                    // Gren (bantlaşmayı da kırar).
+                    float grain = ((float)rng.NextDouble() - 0.5f) * 0.018f;
+                    c.r += grain; c.g += grain; c.b += grain;
+                    c.a = 1f;
+                    px[y * w + x] = c;
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return ToSprite(tex, Vector4.zero);
+        }
+
+        // Şapkalı siluet: arkada yumuşak spot ışığı, önde kapkara figür (2x2 örnekleme ile kenar yumuşatma).
+        private static Sprite MakeSilhouette()
+        {
+            const int w = 256, h = 320;
+            Texture2D tex = NewTexture(w, h, "Noir_Silhouette");
+            Color32[] px = new Color32[w * h];
+            Color backTop = new Color(0.16f, 0.15f, 0.14f);
+            Color backBottom = new Color(0.05f, 0.055f, 0.07f);
+            Color figure = new Color(0.012f, 0.014f, 0.02f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (x + 0.5f) / w;
+                    float v = (y + 0.5f) / h;
+
+                    // Arka plan: başın arkasında spot ışığı.
+                    Color back = Color.Lerp(backBottom, backTop, v);
+                    float sx = (u - 0.5f) / 0.45f;
+                    float sy = (v - 0.62f) / 0.4f;
+                    float spot = Mathf.Exp(-(sx * sx + sy * sy) * 1.4f);
+                    back += new Color(0.30f, 0.24f, 0.15f) * (spot * 0.55f);
+
+                    // Kenar yumuşatma: piksel içinde 4 örnek.
+                    int inside = 0;
+                    for (int sy2 = 0; sy2 < 2; sy2++)
+                    {
+                        for (int sx2 = 0; sx2 < 2; sx2++)
+                        {
+                            float su = (x + 0.25f + sx2 * 0.5f) / w;
+                            float sv = (y + 0.25f + sy2 * 0.5f) / h;
+                            if (InsideFigure(su, sv)) inside++;
+                        }
+                    }
+
+                    Color c = Color.Lerp(back, figure, inside / 4f);
+                    c.a = 1f;
+                    px[y * w + x] = c;
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return ToSprite(tex, Vector4.zero);
+        }
+
+        // Figür: baş, boyun, omuzlar, şapka siperi ve tepesi. u: 0..1 soldan, v: 0..1 alttan.
+        private static bool InsideFigure(float u, float v)
+        {
+            const float aspect = 256f / 320f;
+            float ax = (u - 0.5f) * aspect;
+
+            // Baş (elips)
+            float hx = ax / 0.115f;
+            float hy = (v - 0.575f) / 0.135f;
+            if (hx * hx + hy * hy <= 1f) return true;
+
+            // Boyun
+            if (Mathf.Abs(ax) < 0.055f && v > 0.36f && v < 0.5f) return true;
+
+            // Omuzlar ve gövde (geniş elips, alttan taşar)
+            float bx = ax / 0.36f;
+            float by = (v - 0.02f) / 0.37f;
+            if (bx * bx + by * by <= 1f) return true;
+
+            // Yaka: omuzdan boyuna uzanan üçgenimsi parça
+            if (v < 0.42f && v > 0.25f && Mathf.Abs(ax) < 0.06f + (0.42f - v) * 0.9f) return true;
+
+            // Şapka siperi (ince geniş elips)
+            float px = ax / 0.2f;
+            float py = (v - 0.665f) / 0.024f;
+            if (px * px + py * py <= 1f) return true;
+
+            // Şapka tepesi: yukarı doğru hafif daralan, üstü yuvarlak
+            if (v >= 0.665f && v <= 0.79f)
+            {
+                float t = (v - 0.665f) / 0.125f;
+                float half = Mathf.Lerp(0.115f, 0.095f, t);
+                if (t > 0.75f)
+                {
+                    float k = (t - 0.75f) / 0.25f;
+                    half *= Mathf.Sqrt(Mathf.Max(0f, 1f - k * k * 0.6f));
+                }
+                if (Mathf.Abs(ax) <= half) return true;
+            }
+
+            return false;
+        }
+
+        // 9 dilimli ince çerçeve: 2 piksellik beyaz kenar, içi saydam (renk Image.color ile verilir).
+        private static Sprite MakeFrame()
+        {
+            const int size = 16;
+            Texture2D tex = NewTexture(size, size, "Noir_Frame");
+            Color32[] px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool edge = x < 2 || y < 2 || x >= size - 2 || y >= size - 2;
+                    px[y * size + x] = edge ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return ToSprite(tex, new Vector4(4f, 4f, 4f, 4f));
+        }
+
+        // 9 dilimli yuvarlak köşeli dolgu (balonlar, düğmeler, giriş kutuları).
+        private static Sprite MakeRounded()
+        {
+            const int size = 32;
+            const float radius = 8f;
+            Texture2D tex = NewTexture(size, size, "Noir_Rounded");
+            Color32[] px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                    float dx = x + 0.5f - cx;
+                    float dy = y + 0.5f - cy;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(radius - d + 0.5f);
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return ToSprite(tex, new Vector4(10f, 10f, 10f, 10f));
+        }
+
+        // Ortası saydam, kenarlara doğru koyulaşan parlama (kırmızı ekran parlaması için).
+        private static Sprite MakeEdgeGlow()
+        {
+            const int w = 128, h = 72;
+            Texture2D tex = NewTexture(w, h, "Noir_EdgeGlow");
+            Color32[] px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (x + 0.5f) / w - 0.5f;
+                    float v = (y + 0.5f) / h - 0.5f;
+                    float r = Mathf.Sqrt(u * u * 1.6f + v * v * 2.2f);
+                    float a = Smooth(0.25f, 0.75f, r);
+                    px[y * w + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return ToSprite(tex, Vector4.zero);
+        }
+    }
+}

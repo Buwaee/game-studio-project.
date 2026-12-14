@@ -95,6 +95,28 @@ namespace GameStudio
             Unsubscribe();
         }
 
+        // Asıl arayüz (UIManager) sahnedeyse bu geçici arayüz kendini kapatır (çift arayüz olmasın).
+        // UIManager AfterSceneLoad'da oluşturulduğu için denetim Awake/OnEnable'da değil, Start'ta
+        // ve ilk Update'te yapılır. UIManager TMP kaynakları yüzünden kapalı kaldıysa bu arayüz açık kalır.
+        private bool checkedForRealUI;
+
+        private void Start()
+        {
+            DisableIfRealUI();
+        }
+
+        private bool DisableIfRealUI()
+        {
+            checkedForRealUI = true;
+            UIManager realUI = FindFirstObjectByType<UIManager>();
+            if (realUI != null && realUI.isActiveAndEnabled)
+            {
+                enabled = false;
+                return true;
+            }
+            return false;
+        }
+
         private void ResolveRefs()
         {
             if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
@@ -239,6 +261,11 @@ namespace GameStudio
 
         private void Update()
         {
+            if (!checkedForRealUI && DisableIfRealUI())
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.F1))
             {
                 showUI = !showUI;

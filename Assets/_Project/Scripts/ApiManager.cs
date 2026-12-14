@@ -20,6 +20,12 @@ namespace GameStudio
         [Tooltip("429/503 cevabında Retry-After başlığı yoksa yeniden denemeden önce kaç saniye beklenecek.")]
         [SerializeField] private float retryDelaySeconds = 3f;
 
+        [Tooltip("Oyuncu beklerken (şüpheli, hakem) yeniden deneme dahil en fazla toplam bekleme (saniye).")]
+        [SerializeField] private int playerWaitSeconds = 15;
+
+        // Oyuncu beklerken yeniden denemeye bundan az süre kalıyorsa hiç denenmez.
+        private const int MinRetryTimeoutSeconds = 5;
+
         // Retry-After başlığındaki bekleme bu aralığa sıkıştırılır (saniye).
         private const int MinRetryAfterSeconds = 1;
         private const int MaxRetryAfterSeconds = 10;
@@ -76,7 +82,9 @@ namespace GameStudio
         // ---- Dışarıya açık metot ----
 
         // Mesaj listesini modele gönderir. Cevap gelince onSuccess(cevap), sorun olursa onError(mesaj).
-        public void SendChat(List<ChatMessage> messages, Action<string> onSuccess, Action<string> onError)
+        // playerWaiting: oyuncu cevabı bekliyorsa kısa süre sınırı uygulanır (ortak ipucu arka planda, uzun kalır).
+        public void SendChat(List<ChatMessage> messages, Action<string> onSuccess, Action<string> onError,
+            bool playerWaiting = false)
         {
             if (messages == null || messages.Count == 0)
             {
@@ -90,10 +98,11 @@ namespace GameStudio
                 return;
             }
 
-            StartCoroutine(SendChatRoutine(messages, onSuccess, onError));
+            StartCoroutine(SendChatRoutine(messages, onSuccess, onError, playerWaiting));
         }
 
-        private IEnumerator SendChatRoutine(List<ChatMessage> messages, Action<string> onSuccess, Action<string> onError)
+        private IEnumerator SendChatRoutine(List<ChatMessage> messages, Action<string> onSuccess, Action<string> onError,
+            bool playerWaiting)
         {
             ChatRequest body = new ChatRequest();
             body.model = Config.model;
@@ -103,7 +112,9 @@ namespace GameStudio
             byte[] bodyBytes = Encoding.UTF8.GetBytes(json);
 
             // İlk deneme. Bir istek yeniden gönderilemez; yeniden deneme için yeni istek kurulur.
-            UnityWebRequest request = CreateRequest(bodyBytes);
+            int timeout = playerWaiting ? Mathf.Min(timeoutSeconds, playerWaitSeconds) : timeoutSeconds;
+            float startTime = Time.realtimeSinceStartup;
+            UnityWebRequest request = CreateRequest(bodyBytes, timeout);
             try
             {
                 yield return request.SendWebRequest();
@@ -114,17 +125,26 @@ namespace GameStudio
                     (request.responseCode == 429 || request.responseCode == 503))
                 {
                     float delay = GetRetryDelay(request);
-                    long firstCode = request.responseCode;
-                    request.Dispose();
-                    request = null;
 
-                    Debug.LogWarning("[ApiManager] " + firstCode + ", " +
-                                     delay.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) +
-                                     " sn sonra bir kez yeniden deneniyor.");
-                    yield return new WaitForSecondsRealtime(delay);
+                    // Oyuncu beklerken ikinci deneme yalnız kalan süreyi kullanır; toplam bekleme sınırı aşılmaz.
+                    int retryTimeout = playerWaiting
+                        ? Mathf.FloorToInt(timeout - (Time.realtimeSinceStartup - startTime) - delay)
+                        : timeout;
 
-                    request = CreateRequest(bodyBytes);
-                    yield return request.SendWebRequest();
+                    if (!playerWaiting || retryTimeout >= MinRetryTimeoutSeconds)
+                    {
+                        long firstCode = request.responseCode;
+                        request.Dispose();
+                        request = null;
+
+                        Debug.LogWarning("[ApiManager] " + firstCode + ", " +
+                                         delay.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) +
+                                         " sn sonra bir kez yeniden deneniyor.");
+                        yield return new WaitForSecondsRealtime(delay);
+
+                        request = CreateRequest(bodyBytes, retryTimeout);
+                        yield return request.SendWebRequest();
+                    }
                 }
 
                 // Ağ ya da HTTP hatası: durum kodu + kısa sebep (anahtar asla yazılmaz).
@@ -183,14 +203,14 @@ namespace GameStudio
         }
 
         // Yeni bir POST isteği kurar. Authorization başlığı yalnız isteğe yazılır, asla loglanmaz.
-        private UnityWebRequest CreateRequest(byte[] bodyBytes)
+        private UnityWebRequest CreateRequest(byte[] bodyBytes, int timeout)
         {
             UnityWebRequest request = new UnityWebRequest(Config.endpoint, UnityWebRequest.kHttpVerbPOST);
             request.uploadHandler = new UploadHandlerRaw(bodyBytes);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("Authorization", "Bearer " + Config.apiKey);
-            request.timeout = Mathf.Max(1, timeoutSeconds);
+            request.timeout = Mathf.Max(1, timeout);
             return request;
         }
 

@@ -97,8 +97,23 @@ namespace GameStudio
         public static TextMeshProUGUI CreateHeading(string name, Transform parent, string text, float size, Color color,
             float spacing, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, bool bold = true)
         {
-            FontStyles style = FontStyles.UpperCase | (bold ? FontStyles.Bold : FontStyles.Normal);
-            return CreateText(name, parent, text, size, color, align, style, spacing);
+            FontStyles style = bold ? FontStyles.Bold : FontStyles.Normal;
+            TextMeshProUGUI heading = CreateText(name, parent, "", size, color, align, style, spacing);
+            heading.textPreprocessor = InvariantUpperCase.Instance; // sonradan atanan .text de büyür
+            heading.text = text ?? "";
+            return heading;
+        }
+
+        // TMP'nin UpperCase stili işletim sisteminin dilini kullanır: Türkçe Windows'ta "i" → "İ" olur.
+        // Başlıklar bu yüzden dilden bağımsız olarak burada büyük harfe çevrilir.
+        private sealed class InvariantUpperCase : ITextPreprocessor
+        {
+            public static readonly InvariantUpperCase Instance = new InvariantUpperCase();
+
+            public string PreprocessText(string text)
+            {
+                return text == null ? "" : text.ToUpperInvariant();
+            }
         }
 
         public static Button CreateButton(string name, Transform parent, string label, float fontSize, NoirButtonStyle style,

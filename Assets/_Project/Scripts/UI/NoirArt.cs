@@ -14,6 +14,7 @@ namespace GameStudio
         public static readonly Color Ink = new Color(0.035f, 0.045f, 0.075f, 1f);          // en koyu zemin
         public static readonly Color PanelFill = new Color(0.045f, 0.06f, 0.095f, 0.86f);  // yarı saydam panel
         public static readonly Color PanelFillDark = new Color(0.02f, 0.028f, 0.045f, 0.9f);
+        public static readonly Color PanelFillSolid = new Color(0.045f, 0.06f, 0.095f, 1f);      // açılan pencereler: arkası sızmasın
         public static readonly Color Text = new Color(0.91f, 0.88f, 0.81f, 1f);            // kirli beyaz
         public static readonly Color TextDim = new Color(0.64f, 0.62f, 0.57f, 1f);
         public static readonly Color TextFaint = new Color(0.48f, 0.47f, 0.44f, 1f);

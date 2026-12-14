@@ -6,6 +6,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace GameStudio
@@ -57,6 +58,11 @@ namespace GameStudio
         private const string OfflineNoticeText =
             "The line to headquarters has gone dead. You'll have to work from your prepared questions.";
         private const string EmptyReplyFallback = "...";
+        private const string UnansweredNoticeText =
+            "Your last question went unanswered. Carry on with the prepared questions below.";
+        private const string JudgeOfflineText =
+            "The judge can't be reached. Choose one of the accusations on file.";
+        private const string JudgeRetryText = "The judge can't rule right now. Try again.";
 
         // ---- Arayüzün dinleyeceği olaylar ----
         public event Action<GameState> StateChanged;
@@ -295,12 +301,14 @@ namespace GameStudio
                     if (HasOfflineQuestions())
                     {
                         GoOffline();
+                        RaiseNotice(UnansweredNoticeText);
                     }
                     else
                     {
                         RaiseError("The suspect didn't answer. Try asking again.");
                     }
-                });
+                },
+                playerWaiting: true);
         }
 
         // Çevrim dışı modda oyuncunun hazır soru seçimi.
@@ -438,7 +446,15 @@ namespace GameStudio
 
                     judging = false;
                     SetBusy(false);
-                    FinishAccusation(IsJudgeYes(reply));
+
+                    // Belirsiz karar: oyuncu ne kazanır ne kaybeder; sorgu çevrim içi sürer, tekrar deneyebilir.
+                    JudgeVerdict verdict = ReadJudgeVerdict(reply);
+                    if (verdict == JudgeVerdict.Unclear)
+                    {
+                        RaiseError(JudgeRetryText);
+                        return;
+                    }
+                    FinishAccusation(verdict == JudgeVerdict.Yes);
                 },
                 error =>
                 {
@@ -448,17 +464,24 @@ namespace GameStudio
                     SetBusy(false);
 
                     // Hakem çağrısı başarısız: anahtar kelime eşleşirse kazanır.
-                    // Eşleşmezse oyuncu ağ hatası yüzünden kaybetmesin; sorgu sürer, tekrar deneyebilir.
+                    // Eşleşmezse oyuncu ağ hatası yüzünden kaybetmesin: hazır suçlama seçenekleri varsa
+                    // tur çevrim dışında sürer, yoksa sorgu aynen sürer ve oyuncu tekrar deneyebilir.
                     Debug.LogWarning("[GameManager] Hakem çağrısı başarısız. " + error);
                     if (promptManager.KeywordMatch(accusation))
                     {
                         FinishAccusation(true);
                     }
+                    else if (AccusationOptions.Count > 0)
+                    {
+                        GoOffline();
+                        RaiseError(JudgeOfflineText); // açık suçlama panelinde de görünür
+                    }
                     else
                     {
-                        RaiseError("The judge can't rule right now. Try again.");
+                        RaiseError(JudgeRetryText);
                     }
-                });
+                },
+                playerWaiting: true);
         }
 
         // Hazır seçeneklerden suçlama (çevrim dışında asıl yol; çevrim içinde de çalışır).
@@ -619,13 +642,43 @@ namespace GameStudio
             if (ChoicesChanged != null) ChoicesChanged(BuildChoices(false));
         }
 
-        // Hakemin cevabı tam olarak "YES" mi? Baştaki/sondaki boşluk, *, ", ., ! temizlenir.
-        private static bool IsJudgeYes(string reply)
-        {
-            if (string.IsNullOrEmpty(reply)) return false;
+        // Hakem cevabının üç sonucu: doğru, yanlış, belirsiz.
+        private enum JudgeVerdict { Yes, No, Unclear }
 
-            string cleaned = reply.Trim().Trim('*', '"', '.', '!', ' ', '\t', '\r', '\n');
-            return cleaned.Equals("YES", StringComparison.OrdinalIgnoreCase);
+        // Kazandırmak için cevabın TAMAMI yalın YES ya da YES + kısa izin listesindeki bir onay olmalı.
+        // Başka her açıklama ("YES, but...") belirsizdir: oyuncu, suçlama metniyle hakemi konuşturabilir.
+        private static JudgeVerdict ReadJudgeVerdict(string reply)
+        {
+            if (string.IsNullOrEmpty(reply)) return JudgeVerdict.Unclear;
+
+            const RegexOptions options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            const string leadingMarks = @"^[^\p{L}\p{Nd}]+";
+
+            // 1) Baştaki boşluk ve işaretleri, varsa "Verdict:" / "Answer:" etiketini at.
+            string text = Regex.Replace(reply, leadingMarks, "");
+            text = Regex.Replace(text, @"^(verdict|answer)[^\p{L}\p{Nd}:]*:", "", options);
+            text = Regex.Replace(text, leadingMarks, "");
+
+            // 2) İlk kelime tam YES ya da tam NO olmalı.
+            Match first = Regex.Match(text, @"^(yes|no)(?![\p{L}\p{Nd}])", options);
+            if (!first.Success) return JudgeVerdict.Unclear;
+
+            string rest = text.Substring(first.Length);
+
+            // 3) NO: devamında ayrı bir kelime olarak YES geçmiyorsa yanlış.
+            if (string.Equals(first.Value, "no", StringComparison.OrdinalIgnoreCase))
+            {
+                bool alsoYes = Regex.IsMatch(rest, @"(?<![\p{L}\p{Nd}])yes(?![\p{L}\p{Nd}])", options);
+                return alsoYes ? JudgeVerdict.Unclear : JudgeVerdict.No;
+            }
+
+            // 4) YES: yalnız başına ya da listedeki bir onayla; sonda yalnız işaret ve boşluk kalabilir.
+            if (rest.IndexOf('?') >= 0) return JudgeVerdict.Unclear;
+            const string confirmations =
+                @"correct|that['’]s correct|that is correct|the accusation is correct|the accusation matches";
+            bool confirmed = Regex.IsMatch(rest,
+                @"^([^\p{L}\p{Nd}]+(" + confirmations + @"))?[^\p{L}\p{Nd}]*\z", options);
+            return confirmed ? JudgeVerdict.Yes : JudgeVerdict.Unclear;
         }
 
         // Oyuncu metnini kırpar ve maxInputChars sınırına göre keser.
@@ -670,7 +723,8 @@ namespace GameStudio
                 {
                     if (myRound != round) return; // eski turun cevabı yeni turun bayrağını ezmesin
                     hintInFlight = false;
-                    if (IsGameOver) return;
+                    // Tur bu arada çevrim dışına geçtiyse çevrim içi ipucu gösterilmez ve kaydedilmez.
+                    if (IsGameOver || IsOffline) return;
 
                     promptManager.RecordPartnerHint(hint);
                     if (PartnerHint != null) PartnerHint(hint);

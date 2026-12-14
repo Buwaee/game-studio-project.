@@ -1475,13 +1475,16 @@ namespace GameStudio
         private CaseFileView BuildCaseFileView(Transform parent, bool isScreen)
         {
             CaseFileView view = new CaseFileView();
-            Image panel = NoirUI.CreatePanel("CaseFilePanel", parent, NoirArt.PanelFill, NoirArt.AmberFrame);
+            // Sorgu içi pencere opak: arkadaki sohbet ve düğmeler okunmasın.
+            Image panel = NoirUI.CreatePanel("CaseFilePanel", parent,
+                isScreen ? NoirArt.PanelFill : NoirArt.PanelFillSolid, NoirArt.AmberFrame);
             RectTransform panelRt = panel.rectTransform;
-            panelRt.anchorMin = new Vector2(0.5f, 0.05f);
-            panelRt.anchorMax = new Vector2(0.5f, 0.95f);
+            // Boyut, en uzun dosyanın (beş kanıt) 16:9 ekranda kaydırmadan sığmasına göre seçildi.
+            panelRt.anchorMin = new Vector2(0.5f, 0.03f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.97f);
             panelRt.pivot = new Vector2(0.5f, 0.5f);
             panelRt.anchoredPosition = Vector2.zero;
-            panelRt.sizeDelta = new Vector2(1240f, 0f);
+            panelRt.sizeDelta = new Vector2(1400f, 0f);
 
             float y = 34f;
             if (isScreen)
@@ -1786,7 +1789,7 @@ namespace GameStudio
             NoirUI.Stretch(overlay);
             FullScreenBlocker(overlay, 0.75f);
 
-            Image panel = NoirUI.CreatePanel("Panel", overlay, NoirArt.PanelFill,
+            Image panel = NoirUI.CreatePanel("Panel", overlay, NoirArt.PanelFillSolid,
                 new Color(NoirArt.Danger.r, NoirArt.Danger.g, NoirArt.Danger.b, 0.7f));
             RectTransform prt = panel.rectTransform;
             prt.anchorMin = new Vector2(0.5f, 0.1f);

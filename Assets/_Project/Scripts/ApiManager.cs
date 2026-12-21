@@ -83,7 +83,9 @@ namespace GameStudio
         {
             ApiConfig.DefaultModel, // gpt-6.2-astra
             "gemini-4-hydrogen",
-            "gemini-4-helium"
+            "gemini-4-helium",
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash"
         };
 
         // If the value exactly matches a listed name (ignoring case), returns the listed spelling, otherwise null.

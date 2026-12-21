@@ -1,8 +1,8 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Arayüzün renk paleti ve çalışma anında kodla çizilen yer tutucu görseller:
-// noir oda arka planı (gradyan + lamba konisi + jaluzi gölgesi + vinyet), şapkalı siluet portresi,
-// ince çerçeve, yuvarlak köşeli zemin ve kenar parlaması. Gerçek görseller gelince yalnız
-// arka plan (UIArt: Eren'in bg_interrogation_room.png dosyası) ve SuspectProfile.portrait atanır; bu dosya yedek olarak kalır.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// The interface's color palette and placeholder images drawn from code at runtime:
+// noir room background (gradient + lamp cone + blind shadow + vignette), hatted silhouette portrait,
+// thin frame, rounded-corner fill and edge glow. When the real images arrive only
+// the background (UIArt: Eren's bg_interrogation_room.png file) and SuspectProfile.portrait are assigned; this file stays as a fallback.
 
 using UnityEngine;
 
@@ -10,24 +10,24 @@ namespace GameStudio
 {
     internal static class NoirArt
     {
-        // ---- Palet ----
-        // Renkler Eren'in çizimlerinden alındı (bg_interrogation_room.png, portrait_suspect_0X.png):
-        // neredeyse siyah zemin #0B0B0F, koyu kahve masa #271E16, ince altın çizgi #A08257, lamba ışığı #DFC48D.
-        // Sayaç renkleri Eren'in UIManager'ındaki normalTimerColor / urgentTimerColor değerleridir.
-        public static readonly Color Ink = new Color(0.043f, 0.043f, 0.059f, 1f);          // en koyu zemin
-        public static readonly Color PanelFill = new Color(0.063f, 0.063f, 0.075f, 0.94f);  // yarı saydam panel (masa çizgisi yazının altından görünmesin)
-        public static readonly Color PanelFillDark = new Color(0.055f, 0.045f, 0.040f, 0.92f); // alt çubuk: koyu kahve
-        public static readonly Color PanelFillSolid = new Color(0.075f, 0.072f, 0.078f, 1f);   // açılan pencereler: arkası sızmasın
-        public static readonly Color Text = new Color(0.92f, 0.88f, 0.78f, 1f);            // Eren'in normal sayaç rengi
+        // ---- Palette ----
+        // Colors were taken from Eren's drawings (bg_interrogation_room.png, portrait_suspect_0X.png):
+        // near-black background #0B0B0F, dark brown table #271E16, thin gold line #A08257, lamp light #DFC48D.
+        // Timer colors are the normalTimerColor / urgentTimerColor values in Eren's UIManager.
+        public static readonly Color Ink = new Color(0.043f, 0.043f, 0.059f, 1f);          // darkest background
+        public static readonly Color PanelFill = new Color(0.063f, 0.063f, 0.075f, 0.94f);  // semi-transparent panel (the table line must not show through under the text)
+        public static readonly Color PanelFillDark = new Color(0.055f, 0.045f, 0.040f, 0.92f); // bottom bar: dark brown
+        public static readonly Color PanelFillSolid = new Color(0.075f, 0.072f, 0.078f, 1f);   // pop-up windows: nothing bleeds through from behind
+        public static readonly Color Text = new Color(0.92f, 0.88f, 0.78f, 1f);            // Eren's normal timer color
         public static readonly Color TextDim = new Color(0.68f, 0.64f, 0.57f, 1f);
         public static readonly Color TextFaint = new Color(0.52f, 0.49f, 0.44f, 1f);
-        public static readonly Color Amber = new Color(0.69f, 0.56f, 0.37f, 1f);           // altın çizgi, başlıklarda
-        public static readonly Color AmberSoft = new Color(0.87f, 0.77f, 0.55f, 1f);       // lamba ışığı
-        public static readonly Color AmberFrame = new Color(0.63f, 0.51f, 0.34f, 0.65f);   // ince altın çerçeve
-        public static readonly Color Danger = new Color(0.88f, 0.22f, 0.20f, 1f);          // Eren'in son 30 sn sayaç rengi
+        public static readonly Color Amber = new Color(0.69f, 0.56f, 0.37f, 1f);           // gold line, in headings
+        public static readonly Color AmberSoft = new Color(0.87f, 0.77f, 0.55f, 1f);       // lamp light
+        public static readonly Color AmberFrame = new Color(0.63f, 0.51f, 0.34f, 0.65f);   // thin gold frame
+        public static readonly Color Danger = new Color(0.88f, 0.22f, 0.20f, 1f);          // Eren's last-30-s timer color
         public static readonly Color DangerSoft = new Color(0.96f, 0.52f, 0.46f, 1f);
         public static readonly Color FrameNeutral = new Color(0.50f, 0.46f, 0.40f, 0.65f);
-        public static readonly Color DetectiveBubble = new Color(0.20f, 0.145f, 0.10f, 0.92f); // masa kahvesi
+        public static readonly Color DetectiveBubble = new Color(0.20f, 0.145f, 0.10f, 0.92f); // table brown
         public static readonly Color SuspectBubble = new Color(0.095f, 0.095f, 0.11f, 0.94f);
 
         private static Sprite background;
@@ -36,15 +36,15 @@ namespace GameStudio
         private static Sprite rounded;
         private static Sprite edgeGlow;
 
-        // Unity'nin == null denetimi yok edilmiş dokuyu da yakalar; o durumda yeniden üretilir.
+        // Unity's == null check also catches a destroyed texture; in that case it is generated again.
         public static Sprite Background { get { if (background == null) background = MakeBackground(); return background; } }
         public static Sprite Silhouette { get { if (silhouette == null) silhouette = MakeSilhouette(); return silhouette; } }
         public static Sprite Frame { get { if (frame == null) frame = MakeFrame(); return frame; } }
         public static Sprite Rounded { get { if (rounded == null) rounded = MakeRounded(); return rounded; } }
         public static Sprite EdgeGlow { get { if (edgeGlow == null) edgeGlow = MakeEdgeGlow(); return edgeGlow; } }
 
-        // Üretilen bütün dokuları ve sprite'ları yok eder (editörde Play'den çıkışta UIManager çağırır;
-        // alan yeniden yüklenmesi kapalıyken statik alanlar sonraki Play'de yeniden üretilir).
+        // Destroys all generated textures and sprites (UIManager calls it when leaving Play in the editor;
+        // with domain reload disabled, static fields are generated again on the next Play).
         public static void ReleaseAll()
         {
             Release(ref background);
@@ -88,8 +88,8 @@ namespace GameStudio
             return t * t * (3f - 2f * t);
         }
 
-        // Koyu oda: alttan üste lacivert gradyan, tavandan inen sıcak lamba konisi,
-        // sağ duvarda çapraz jaluzi gölgesi, yerde ışık havuzu, kenarlarda vinyet ve hafif gren.
+        // Dark room: navy gradient from bottom to top, warm lamp cone coming down from the ceiling,
+        // diagonal blind shadow on the right wall, pool of light on the floor, vignette at the edges and light grain.
         private static Sprite MakeBackground()
         {
             const int w = 480, h = 270;
@@ -111,26 +111,26 @@ namespace GameStudio
                     float u = (x + 0.5f) / w;
                     Color c = Color.Lerp(bottom, top, v * 0.85f);
 
-                    // Lamba konisi: tepe noktası üst ortada, aşağı doğru genişler ve söner.
+                    // Lamp cone: apex at the top center, widens and fades downward.
                     float depth = 1.03f - v;
                     float dx = Mathf.Abs(u - 0.5f) * aspect;
                     float halfWidth = 0.05f + depth * 0.42f;
                     float cone = Smooth(halfWidth, halfWidth * 0.55f, dx) * Mathf.Clamp01(1f - depth * 0.8f);
                     c += warm * (cone * 0.22f);
 
-                    // Lambanın kendisi: tepede küçük sıcak parlama.
+                    // The lamp itself: a small warm glow at the top.
                     float ldx = (u - 0.5f) * aspect;
                     float ldy = v - 0.975f;
                     float lamp = Mathf.Exp(-(ldx * ldx + ldy * ldy * 4f) / 0.0025f);
                     c += warm * (lamp * 0.9f);
 
-                    // Yerde ışık havuzu.
+                    // Pool of light on the floor.
                     float pdx = (u - 0.5f) * aspect / 0.55f;
                     float pdy = (v - 0.1f) / 0.12f;
                     float pool = Mathf.Exp(-(pdx * pdx + pdy * pdy) * 1.6f);
                     c += warm * (pool * 0.08f);
 
-                    // Sağ duvarda jaluzi gölgesi (soğuk, çapraz şeritler).
+                    // Blind shadow on the right wall (cold, diagonal stripes).
                     if (u > 0.64f && v > 0.22f && v < 0.92f)
                     {
                         float band = Mathf.Repeat((v + u * 0.38f) * 16f, 1f);
@@ -139,13 +139,13 @@ namespace GameStudio
                         c += cool * (stripe * mask * 0.06f);
                     }
 
-                    // Vinyet.
+                    // Vignette.
                     float rx = (u - 0.5f) * 1.25f;
                     float ry = (v - 0.5f) * 1.1f;
                     float r = Mathf.Sqrt(rx * rx + ry * ry);
                     c *= Mathf.Lerp(0.3f, 1f, Smooth(0.78f, 0.25f, r));
 
-                    // Gren (bantlaşmayı da kırar).
+                    // Grain (also breaks up banding).
                     float grain = ((float)rng.NextDouble() - 0.5f) * 0.018f;
                     c.r += grain; c.g += grain; c.b += grain;
                     c.a = 1f;
@@ -158,7 +158,7 @@ namespace GameStudio
             return ToSprite(tex, Vector4.zero);
         }
 
-        // Şapkalı siluet: arkada yumuşak spot ışığı, önde kapkara figür (2x2 örnekleme ile kenar yumuşatma).
+        // Hatted silhouette: soft spotlight behind, pitch-black figure in front (edge smoothing with 2x2 sampling).
         private static Sprite MakeSilhouette()
         {
             const int w = 256, h = 320;
@@ -175,14 +175,14 @@ namespace GameStudio
                     float u = (x + 0.5f) / w;
                     float v = (y + 0.5f) / h;
 
-                    // Arka plan: başın arkasında spot ışığı.
+                    // Background: spotlight behind the head.
                     Color back = Color.Lerp(backBottom, backTop, v);
                     float sx = (u - 0.5f) / 0.45f;
                     float sy = (v - 0.62f) / 0.4f;
                     float spot = Mathf.Exp(-(sx * sx + sy * sy) * 1.4f);
                     back += new Color(0.30f, 0.24f, 0.15f) * (spot * 0.55f);
 
-                    // Kenar yumuşatma: piksel içinde 4 örnek.
+                    // Edge smoothing: 4 samples inside the pixel.
                     int inside = 0;
                     for (int sy2 = 0; sy2 < 2; sy2++)
                     {
@@ -205,34 +205,34 @@ namespace GameStudio
             return ToSprite(tex, Vector4.zero);
         }
 
-        // Figür: baş, boyun, omuzlar, şapka siperi ve tepesi. u: 0..1 soldan, v: 0..1 alttan.
+        // Figure: head, neck, shoulders, hat brim and crown. u: 0..1 from the left, v: 0..1 from the bottom.
         private static bool InsideFigure(float u, float v)
         {
             const float aspect = 256f / 320f;
             float ax = (u - 0.5f) * aspect;
 
-            // Baş (elips)
+            // Head (ellipse)
             float hx = ax / 0.115f;
             float hy = (v - 0.575f) / 0.135f;
             if (hx * hx + hy * hy <= 1f) return true;
 
-            // Boyun
+            // Neck
             if (Mathf.Abs(ax) < 0.055f && v > 0.36f && v < 0.5f) return true;
 
-            // Omuzlar ve gövde (geniş elips, alttan taşar)
+            // Shoulders and torso (wide ellipse, overflows from the bottom)
             float bx = ax / 0.36f;
             float by = (v - 0.02f) / 0.37f;
             if (bx * bx + by * by <= 1f) return true;
 
-            // Yaka: omuzdan boyuna uzanan üçgenimsi parça
+            // Collar: triangular piece running from the shoulder to the neck
             if (v < 0.42f && v > 0.25f && Mathf.Abs(ax) < 0.06f + (0.42f - v) * 0.9f) return true;
 
-            // Şapka siperi (ince geniş elips)
+            // Hat brim (thin wide ellipse)
             float px = ax / 0.2f;
             float py = (v - 0.665f) / 0.024f;
             if (px * px + py * py <= 1f) return true;
 
-            // Şapka tepesi: yukarı doğru hafif daralan, üstü yuvarlak
+            // Hat crown: narrowing slightly upward, rounded top
             if (v >= 0.665f && v <= 0.79f)
             {
                 float t = (v - 0.665f) / 0.125f;
@@ -248,7 +248,7 @@ namespace GameStudio
             return false;
         }
 
-        // 9 dilimli ince çerçeve: 2 piksellik beyaz kenar, içi saydam (renk Image.color ile verilir).
+        // 9-slice thin frame: 2 pixel white edge, transparent inside (color is given through Image.color).
         private static Sprite MakeFrame()
         {
             const int size = 16;
@@ -267,7 +267,7 @@ namespace GameStudio
             return ToSprite(tex, new Vector4(4f, 4f, 4f, 4f));
         }
 
-        // 9 dilimli yuvarlak köşeli dolgu (balonlar, düğmeler, giriş kutuları).
+        // 9-slice rounded-corner fill (bubbles, buttons, input boxes).
         private static Sprite MakeRounded()
         {
             const int size = 32;
@@ -292,7 +292,7 @@ namespace GameStudio
             return ToSprite(tex, new Vector4(10f, 10f, 10f, 10f));
         }
 
-        // Ortası saydam, kenarlara doğru koyulaşan parlama (kırmızı ekran parlaması için).
+        // Glow that is transparent in the middle and darkens toward the edges (for the red screen flash).
         private static Sprite MakeEdgeGlow()
         {
             const int w = 128, h = 72;

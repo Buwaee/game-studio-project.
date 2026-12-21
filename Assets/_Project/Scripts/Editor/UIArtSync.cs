@@ -1,11 +1,11 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Arayüz resimlerini hazırlar:
-//  1) Art/Backgrounds ve Art/Portraits altındaki PNG'ler otomatik Sprite olarak içe aktarılır.
-//  2) Resources/UIArtLibrary.asset, Eren'in arka planına ve üç silüetine bağlanır (resim dosyası aynı adla
-//     değiştirilince ya da yeniden içe aktarılınca kendiliğinden yenilenir).
-//  3) Menü "Tools > Truth or Lies Noir > Şüpheli fotoğraflarını ata": mugshot_*.png dosyalarını üç
-//     SuspectProfile varlığının "portrait" alanına yazar (tek alan; boşaltılırsa siluet çıkar).
-// Komut satırı: -executeMethod GameStudio.UIArtSync.RunBatch
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Prepares the UI images:
+//  1) PNGs under Art/Backgrounds and Art/Portraits are imported automatically as Sprites.
+//  2) Resources/UIArtLibrary.asset is linked to Eren's background and three silhouettes (refreshes itself when an
+//     image file is replaced under the same name or reimported).
+//  3) Menu "Tools > Truth or Lies Noir > Assign suspect photos": writes the mugshot_*.png files into the "portrait"
+//     field of the three SuspectProfile assets (single field; if cleared, the silhouette is shown).
+// Command line: -executeMethod GameStudio.UIArtSync.RunBatch
 
 using System.Collections.Generic;
 using System.IO;
@@ -20,7 +20,7 @@ namespace GameStudio
         private const string LibraryPath = LibraryFolder + "/UIArtLibrary.asset";
         private const string SuspectFolder = "Assets/_Project/Data/Suspects";
 
-        // (SuspectProfile varlık adı, mugshot dosyası)
+        // (SuspectProfile asset name, mugshot file)
         private static readonly string[][] MugshotMap =
         {
             new[] { "Suspect_01_ClaraVane", "mugshot_clara.png" },
@@ -42,7 +42,7 @@ namespace GameStudio
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = mugshot; // büyük fotoğraf küçük kartta daha yumuşak görünsün
+            importer.mipmapEnabled = mugshot; // so the large photo looks smoother on the small card
             importer.filterMode = FilterMode.Bilinear;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.maxTextureSize = mugshot ? 1024 : 2048;
@@ -62,7 +62,7 @@ namespace GameStudio
             }
         }
 
-        [MenuItem("Tools/Truth or Lies Noir/Arayüz resim bağını yenile")]
+        [MenuItem("Tools/Truth or Lies Noir/Refresh UI image links")]
         public static void SyncLibrary()
         {
             Sprite background = AssetDatabase.LoadAssetAtPath<Sprite>(UITheme.BackgroundFile);
@@ -78,7 +78,7 @@ namespace GameStudio
                 Sprite m = AssetDatabase.LoadAssetAtPath<Sprite>(UITheme.MugshotFolder + file);
                 if (m != null) mugshots.Add(m);
             }
-            if (background == null && silhouettes.Count == 0 && mugshots.Count == 0) return; // resimler henüz içe aktarılmadı
+            if (background == null && silhouettes.Count == 0 && mugshots.Count == 0) return; // images not imported yet
 
             UIArtLibrary lib = AssetDatabase.LoadAssetAtPath<UIArtLibrary>(LibraryPath);
             if (lib == null)
@@ -110,7 +110,7 @@ namespace GameStudio
             AssetDatabase.SaveAssets();
         }
 
-        [MenuItem("Tools/Truth or Lies Noir/Şüpheli fotoğraflarını ata")]
+        [MenuItem("Tools/Truth or Lies Noir/Assign suspect photos")]
         public static void AssignMugshots()
         {
             int done = 0;
@@ -121,7 +121,7 @@ namespace GameStudio
                 Sprite mugshot = AssetDatabase.LoadAssetAtPath<Sprite>(UITheme.MugshotFolder + pair[1]);
                 if (profile == null || mugshot == null)
                 {
-                    Debug.LogWarning("[UIArtSync] Atlandı: " + pair[0] + " (varlık ya da " + pair[1] + " bulunamadı).");
+                    Debug.LogWarning("[UIArtSync] Skipped: " + pair[0] + " (asset or " + pair[1] + " not found).");
                     continue;
                 }
 
@@ -129,7 +129,7 @@ namespace GameStudio
                 SerializedProperty prop = so.FindProperty("portrait");
                 if (prop == null)
                 {
-                    Debug.LogWarning("[UIArtSync] SuspectProfile.portrait alanı bulunamadı.");
+                    Debug.LogWarning("[UIArtSync] SuspectProfile.portrait field not found.");
                     continue;
                 }
                 prop.objectReferenceValue = mugshot;
@@ -138,17 +138,17 @@ namespace GameStudio
                 done++;
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("[UIArtSync] Şüpheli fotoğrafı atanan: " + done + " / " + MugshotMap.Length);
+            Debug.Log("[UIArtSync] Suspect photos assigned: " + done + " / " + MugshotMap.Length);
         }
 
-        // Komut satırından: resimleri içe aktar, bağı kur, fotoğrafları ata, kapan.
+        // From the command line: import images, link them, assign photos, quit.
         public static void RunBatch()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             SyncLibrary();
             AssignMugshots();
             AssetDatabase.SaveAssets();
-            Debug.Log("[UIArtSync] Toplu işlem bitti.");
+            Debug.Log("[UIArtSync] Batch run finished.");
         }
     }
 }

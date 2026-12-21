@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Antigravity), Eren tarafından gözden geçirilecek.
-// Eklemeler (Claude, Baha tarafından gözden geçirilecek): varsayılan dil İngilizce yapıldı; yeni ekranların (ana menü, nasıl oynanır, duraklatma, yapımcılar) ve mevcut arayüzün etiketleri tabloya eklendi.
-// Türkçe ve İngilizce arayüz metinlerini yöneten basit yerelleştirme sınıfı.
+// Written with AI assistance (Antigravity); to be reviewed by Eren.
+// Additions (Claude, to be reviewed by Baha): default language changed to English; labels of the new screens (main menu, how to play, pause, credits) and of the existing UI were added to the table.
+// Simple localization class that manages the Turkish and English UI texts.
 
 using System;
 using System.Collections.Generic;
@@ -26,35 +26,35 @@ namespace GameStudio
         private static readonly Dictionary<string, (string tr, string en)> Table =
             new Dictionary<string, (string tr, string en)>
             {
-                // Genel / Dil
-                { "lang_button", ("TR / en", "tr / EN") }, // aktif dil büyük harfle vurgulanır (Eren'in güncellemesi)
+                // General / Language
+                { "lang_button", ("TR / en", "tr / EN") }, // the active language is highlighted in uppercase (Eren's update)
                 { "lang_code", ("TR", "EN") },
 
-                // Dava Dosyası Ekranı
+                // Case File Screen
                 { "case_title", ("DAVA DOSYASI", "CASE FILE") },
                 { "case_suspect_label", ("ŞÜPHELİ:", "SUSPECT:") },
                 { "case_unknown_suspect", ("Bilinmeyen Şüpheli", "Unknown Suspect") },
                 { "case_no_summary", ("Dava dosyası özeti bulunamadı.", "No case file summary available.") },
                 { "btn_start_interrogation", ("SORGUYA BAŞLA", "START INTERROGATION") },
 
-                // Sorgu Ekranı - Paneller
+                // Interrogation Screen - Panels
                 { "panel_partner_title", ("ORTAK DEDEKTİF", "PARTNER DETECTIVE") },
                 { "partner_waiting", ("Ortağın ifadeyi dinliyor... (90 saniyede bir ipucu verir)", "Your partner is listening... (gives a hint every 90s)") },
                 { "panel_suspect_title", ("SORGU ODASI", "INTERROGATION ROOM") },
                 { "lawyer_eta_label", ("AVUKATIN GELİŞİ", "LAWYER ETA") },
 
-                // Giriş ve Butonlar
+                // Input and Buttons
                 { "input_placeholder", ("Sorunu veya suçlamanı yaz (en fazla 300 karakter)...", "Type your question or accusation (max 300 chars)...") },
                 { "btn_ask", ("SOR", "ASK") },
                 { "btn_accuse", ("SUÇLA", "ACCUSE") },
-                { "btn_accuse_locked", ("SUÇLA ({0} SORU)", "ACCUSE ({0} MORE)") }, // {0}: suçlama açılana kadar cevaplanacak soru
+                { "btn_accuse_locked", ("SUÇLA ({0} SORU)", "ACCUSE ({0} MORE)") }, // {0}: questions still to be answered before accusing unlocks
                 { "status_thinking", ("Yanıt bekleniyor...", "Waiting for response...") },
 
-                // Sohbet Etiketleri
+                // Chat Labels
                 { "sender_player", ("Sen", "You") },
                 { "sender_partner", ("Ortak", "Partner") },
 
-                // Kazanma / Kaybetme Ekranları
+                // Win / Lose Screens
                 { "result_won_title", ("ÇELİŞKİ YAKALANDI", "CONTRADICTION CAUGHT") },
                 { "result_won_desc", ("Şüphelinin yalanını ortaya çıkardın. Dava çözüldü!", "You exposed the suspect's lie. Case closed!") },
                 { "result_lost_title", ("SORGU BAŞARISIZ", "INTERROGATION FAILED") },
@@ -62,8 +62,8 @@ namespace GameStudio
                 { "result_lost_wrong", ("Yanlış suçlama! Şüpheli masumiyetini savundu.", "Wrong accusation! The suspect held their ground.") },
                 { "btn_play_again", ("YENİDEN DENE", "PLAY AGAIN") },
 
-                // ---- Eklenenler (Claude): yeni ekranlar ve mevcut arayüzün etiketleri ----
-                // Dava metninin Türkçesi Resources/Localization/tr/*.json içindedir (SuspectText); TR modunda yapay zekâ cevapları dil kuralıyla Türkçe istenir.
+                // ---- Added (Claude): new screens and labels of the existing UI ----
+                // The Turkish case text is in Resources/Localization/tr/*.json (SuspectText); in TR mode the AI is asked to reply in Turkish with a language rule.
                 { "menu_tagline", ("Beş dakika. Tek bir yalan. Avukat gelmeden bul.", "Five minutes. One lie. Find it before the lawyer does.") },
                 { "menu_start", ("BAŞLA", "START") },
                 { "menu_howto", ("NASIL OYNANIR", "HOW TO PLAY") },
@@ -119,7 +119,7 @@ namespace GameStudio
                 { "credits_assets", ("Unity 6 oyun motoru ve TextMeshPro: Unity Technologies.\nLiberation Sans yazı tipi (TextMeshPro ile gelir): SIL Open Font License 1.1.", "Unity 6 game engine and TextMeshPro: Unity Technologies.\nLiberation Sans font (bundled with TextMeshPro): SIL Open Font License 1.1.") },
                 { "credits_footer", ("Ders bitirme projesi. Unity ile yapıldı.", "Course final project. Built with Unity.") },
 
-                // Dava dosyası, sorgu ekranı ve pencereler
+                // Case file, interrogation screen and windows
                 { "ui_rules", ("Avukat gelmeden önce 5 dakikan var. Tek yalanı bul ve yüzüne vur. Yanlış suçlama sorguyu bitirir.", "You have 5 minutes before the lawyer arrives. Find the one lie and call it out. A wrong accusation ends the interview.") },
                 { "ui_no_api", ("Merkezle bağlantı yok: bu sorgu hazır sorularla oynanacak.", "No line to headquarters: this interrogation will be played with prepared questions.") },
                 { "ui_no_api_no_q", ("Bağlantı yok ve bu şüpheli için hazır soru yok. Oynamak için API anahtarı ekle.", "No connection and no prepared questions for this suspect. Add an API key to play.") },
@@ -169,8 +169,8 @@ namespace GameStudio
                 { "ui_your_accusation", ("Suçlaman", "Your accusation") },
                 { "ui_lawyer_eta", ("AVUKATIN GELİŞİ", "LAWYER ETA") },
 
-                // GameManager'ın oyuncuya gösterdiği sistem bildirimleri ve hata uyarıları (anahtarlar gm_*).
-                // İngilizce metinler eskisiyle aynı; Türkçe yalnız arayüz dili TR iken görünür.
+                // System notices and error warnings GameManager shows to the player (gm_* keys).
+                // The English texts are the same as before; Turkish appears only when the UI language is TR.
                 { "gm_offline_notice", ("Merkezle bağlantı koptu. Hazır sorularla devam etmen gerekecek.", "The line to headquarters has gone dead. You'll have to work from your prepared questions.") },
                 { "gm_unanswered_notice", ("Son sorun cevapsız kaldı. Aşağıdaki hazır sorularla devam et.", "Your last question went unanswered. Carry on with the prepared questions below.") },
                 { "gm_judge_offline", ("Komisere ulaşılamıyor. Kanıt kartlarından birini seç.", "The judge can't be reached. Choose one of the evidence cards.") },
@@ -239,8 +239,8 @@ namespace GameStudio
             return key;
         }
 
-        // Daha önce başka dilde gösterilmiş sabit bir mesajı (ör. hata) aktif dile çevirir.
-        // Tabloda olmayan bir metin (örn. sunucudan gelen hata) olduğu gibi döner.
+        // Translates a fixed message (e.g. an error) previously shown in another language into the active language.
+        // Text not in the table (e.g. an error from the server) is returned as is.
         public static string Retranslate(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;

@@ -1,12 +1,12 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Şüphelinin DAVA METNİNİN Türkçesi. Asset'lerdeki (SuspectProfile) İngilizce metin hiç değişmez;
-// Türkçe metin Resources/Localization/tr/<asset adı>.json dosyasından okunur (ör. Suspect_01_ClaraVane.json).
-// Dosya yoksa, bozuksa, bir alan eksikse ya da dizi sayısı asset ile uyuşmuyorsa o alan İngilizceye düşer; oyun bozulmaz.
-// Yalnız GÖRÜNEN metin çevrilir. requires, mood, correctAccusationIndex, isKiller ve yapay zekâya giden istemler asset'ten gelir.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Turkish version of the suspect's CASE TEXT. The English text in the assets (SuspectProfile) never changes;
+// the Turkish text is read from Resources/Localization/tr/<asset name>.json (e.g. Suspect_01_ClaraVane.json).
+// If the file is missing or broken, a field is missing, or an array's count does not match the asset, that field falls back to English; the game does not break.
+// Only DISPLAYED text is translated. requires, mood, correctAccusationIndex, isKiller and the prompts sent to the AI come from the asset.
 //
-// JSON biçimi (JsonUtility): {role, caseFileSummary, hiddenContradiction, evidenceNotes[], offlineQuestions[{id,question,reply}],
-// offlineHints[], accusationOptions[], acceptedKeywords[], winEpilogue, loseEpilogue}. Diziler asset ile aynı sırada olmalı;
-// hazır sorular id ile eşlenir (sıra ve sayı önemsiz).
+// JSON format (JsonUtility): {role, caseFileSummary, hiddenContradiction, evidenceNotes[], offlineQuestions[{id,question,reply}],
+// offlineHints[], accusationOptions[], acceptedKeywords[], winEpilogue, loseEpilogue}. Arrays must be in the same order as the asset;
+// prepared questions are matched by id (order and count do not matter).
 
 using System;
 using System.Collections.Generic;
@@ -45,8 +45,8 @@ namespace GameStudio
         private static readonly Dictionary<string, TrData> cache = new Dictionary<string, TrData>();
         private static readonly HashSet<string> warned = new HashSet<string>();
 
-        // Yalnız testler için: dosya adı (ör. "Suspect_01_ClaraVane") verilince JSON metnini ya da null döndürür.
-        // null atanırsa Resources'tan okunur.
+        // For tests only: given a file name (e.g. "Suspect_01_ClaraVane"), returns the JSON text or null.
+        // When set to null, it is read from Resources.
         internal static Func<string, string> JsonLoader;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -56,7 +56,7 @@ namespace GameStudio
             ClearCache();
         }
 
-        // Dosyalar yeniden okunsun (testler ve dil değişimi sonrası gerekirse).
+        // Re-read the files (for tests and after a language change if needed).
         public static void ClearCache()
         {
             cache.Clear();
@@ -68,7 +68,7 @@ namespace GameStudio
             get { return LocalizationManager.CurrentLanguage == GameLanguage.Turkish; }
         }
 
-        // ---------------- Tek metinli alanlar ----------------
+        // ---------------- Single-text fields ----------------
 
         public static string Role(SuspectProfile s)
         {
@@ -80,7 +80,7 @@ namespace GameStudio
             return s == null ? null : One(Active(s) != null ? Active(s).caseFileSummary : null, s.caseFileSummary);
         }
 
-        // Yalnız sonuç ekranında oyuncuya gösterilen "yalan" metni. Hakem istemi her zaman asset'teki İngilizceyi kullanır.
+        // The "lie" text shown to the player only on the result screen. The judge prompt always uses the English in the asset.
         public static string HiddenContradiction(SuspectProfile s)
         {
             return s == null ? null : One(Active(s) != null ? Active(s).hiddenContradiction : null, s.hiddenContradiction);
@@ -96,7 +96,7 @@ namespace GameStudio
             return s == null ? null : One(Active(s) != null ? Active(s).loseEpilogue : null, s.loseEpilogue);
         }
 
-        // ---------------- Dizi alanları ----------------
+        // ---------------- Array fields ----------------
 
         public static string[] EvidenceNotes(SuspectProfile s)
         {
@@ -112,7 +112,7 @@ namespace GameStudio
             return d == null ? s.accusationOptions : Many(s, "accusationOptions", d.accusationOptions, s.accusationOptions);
         }
 
-        // index: asset'teki offlineHints sırası.
+        // index: order of offlineHints in the asset.
         public static string OfflineHint(SuspectProfile s, int index)
         {
             if (s == null || s.offlineHints == null || index < 0 || index >= s.offlineHints.Length) return null;
@@ -122,7 +122,7 @@ namespace GameStudio
             return all != null && index < all.Length ? all[index] : s.offlineHints[index];
         }
 
-        // Hazır sorunun görünen metinleri o anki dilde. İngilizcede asset'in kendisi döner.
+        // Displayed texts of a prepared question in the current language. In English the asset itself is returned.
         public static OfflineQuestion Question(SuspectProfile s, OfflineQuestion q)
         {
             if (s == null || q == null) return q;
@@ -130,7 +130,7 @@ namespace GameStudio
             return d == null ? q : Localized(s, q, d);
         }
 
-        // Çevrim dışı yedek kontrol için anahtar kelimeler: asset'teki (İngilizce) ve JSON'daki (Türkçe) birlikte.
+        // Keywords for the offline fallback check: those in the asset (English) and in the JSON (Turkish) together.
         public static List<string> Keywords(SuspectProfile s)
         {
             List<string> list = new List<string>();
@@ -141,8 +141,8 @@ namespace GameStudio
             return list;
         }
 
-        // Eşleştirme için harfleri sadeleştirir: büyük/küçük harf, Türkçe İ/ı ve ğ ş ç ö ü ayırt edilmez.
-        // Uzunluk korunur (birleştirici nokta U+0307 atılır), böylece \b kelime sınırları aynı kalır.
+        // Simplifies letters for matching: case, Turkish İ/ı and ğ ş ç ö ü are not distinguished.
+        // Length is preserved (the combining dot U+0307 is dropped), so \b word boundaries stay the same.
         public static string Fold(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
@@ -164,8 +164,8 @@ namespace GameStudio
             return sb.ToString();
         }
 
-        // Sohbette ya da ipucu panelinde daha önce gösterilmiş bir HAZIR metni (hazır soru, cevap, ipucu, suçlama seçeneği)
-        // o anki dile çevirir. Hazır metin değilse (yapay zekâ cevabı, oyuncunun yazdığı metin) olduğu gibi döner.
+        // Translates a PREPARED text already shown in the chat or hint panel (prepared question, reply, hint, accusation option)
+        // into the current language. If it is not prepared text (AI reply, player's own text), it is returned as is.
         public static string Retranslate(SuspectProfile s, string text)
         {
             if (s == null || string.IsNullOrWhiteSpace(text)) return text;
@@ -209,7 +209,7 @@ namespace GameStudio
             return text;
         }
 
-        // ---------------- İç yardımcılar ----------------
+        // ---------------- Internal helpers ----------------
 
         private static string Match(string wanted, string en, string tr, bool turkish)
         {
@@ -229,7 +229,7 @@ namespace GameStudio
             }
         }
 
-        // Türkçe seçiliyse veri, değilse null.
+        // The data if Turkish is selected, otherwise null.
         private static TrData Active(SuspectProfile s)
         {
             return IsTurkish ? Load(s) : null;
@@ -240,13 +240,13 @@ namespace GameStudio
             return string.IsNullOrWhiteSpace(tr) ? en : tr;
         }
 
-        // Dizi: Türkçe dizi yoksa ya da sayısı asset ile uyuşmuyorsa tümü İngilizce; boş öğe İngilizce öğeyle doldurulur.
+        // Array: all English if the Turkish array is missing or its count does not match the asset; an empty item is filled with the English one.
         private static string[] Many(SuspectProfile s, string field, string[] tr, string[] en)
         {
             if (tr == null || tr.Length == 0) return en;
             if (en == null || tr.Length != en.Length)
             {
-                Warn(s, field + ": Türkçe öğe sayısı (" + tr.Length + ") asset ile (" + (en == null ? 0 : en.Length) + ") uyuşmuyor; bu alan İngilizce gösterilecek.");
+                Warn(s, field + ": Turkish item count (" + tr.Length + ") does not match the asset (" + (en == null ? 0 : en.Length) + "); this field will be shown in English.");
                 return en;
             }
 
@@ -278,7 +278,7 @@ namespace GameStudio
             {
                 if (d.offlineQuestions != null && d.offlineQuestions.Length > 0)
                 {
-                    Warn(s, "offlineQuestions: '" + (q.id ?? "") + "' için Türkçe çeviri yok; bu soru İngilizce gösterilecek.");
+                    Warn(s, "offlineQuestions: '" + (q.id ?? "") + "' has no Turkish translation; this question will be shown in English.");
                 }
                 return q;
             }
@@ -314,13 +314,13 @@ namespace GameStudio
             }
             catch (Exception e)
             {
-                Warn(s, "Türkçe dosya okunamadı: " + e.Message);
+                Warn(s, "Could not read the Turkish file: " + e.Message);
             }
 
             data = null;
             if (string.IsNullOrWhiteSpace(json))
             {
-                Warn(s, "Türkçe dosya yok (" + ResourcePrefix + key + "); dava metni İngilizce gösterilecek.");
+                Warn(s, "Turkish file missing (" + ResourcePrefix + key + "); the case text will be shown in English.");
             }
             else
             {
@@ -330,7 +330,7 @@ namespace GameStudio
                 }
                 catch (Exception e)
                 {
-                    Warn(s, "Türkçe dosya bozuk, İngilizce kullanılacak: " + e.Message);
+                    Warn(s, "Turkish file is broken, English will be used: " + e.Message);
                 }
             }
 

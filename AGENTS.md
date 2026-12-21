@@ -1,49 +1,49 @@
-# Yapay zekâ asistanları için proje talimatı — Truth or Lies Noir
+# Project instructions for AI assistants — Truth or Lies Noir
 
-Bu dosya, ekipteki herkesin kullandığı kod asistanları (Claude Code, Codex, Cursor, Gemini CLI, Copilot vb.) için yazıldı. Projeyi açan asistan önce bunu okusun.
+This file is written for the code assistants everyone on the team uses (Claude Code, Codex, Cursor, Gemini CLI, Copilot, etc.). An assistant that opens the project should read it first.
 
-## 1. Önce kimle çalıştığını öğren
+## 1. First find out who you are working with
 
-Ekip 4 kişi. Sohbetin başında kullanıcıya **hangi ekip üyesi olduğunu** sor, sonra yalnız onun görevlerine odaklan:
+The team is 4 people. At the start of the chat, ask the user **which team member they are**, then focus only on that person's tasks:
 
-| Kişi | Rol | Görevleri |
+| Person | Role | Tasks |
 | --- | --- | --- |
-| Efe | Oyun ve anlatı tasarımı, istemler | `Docs/GOREVLER.md` → "Efe" |
-| Baha | Geliştirme, mekanikler, Git, build | `Docs/GOREVLER.md` → "Baha", ayrıntı: `Docs/ILERLEME_BAHA.md` |
-| Eren | Sanat ve arayüz (`UIManager`) | `Docs/GOREVLER.md` → "Eren" |
-| Raşit | Ses (Suno) ve test (QA) | `Docs/GOREVLER.md` → "Raşit" |
+| Efe | Game and narrative design, prompts | `Docs/TASKS.md` → "Efe" |
+| Baha | Development, mechanics, Git, build | `Docs/TASKS.md` → "Baha", details: `Docs/PROGRESS_BAHA.md` |
+| Eren | Art and interface (`UIManager`) | `Docs/TASKS.md` → "Eren" |
+| Raşit | Audio (Suno) and testing (QA) | `Docs/TASKS.md` → "Raşit" |
 
-Okuma sırası: bu dosya → `Docs/GOREVLER.md` (iş bölümü + kişiler arası sözleşme) → `README.md` (kurulum) → kişinin kendi işiyle ilgili dosyalar.
+Reading order: this file → `Docs/TASKS.md` (task split + contract between people) → `README.md` (setup) → the files for the person's own work.
 
-## 2. Oyun ne?
+## 2. What is the game?
 
-2D noir dedektif / görsel roman, PC. Oyuncu 5 dakika (avukat gelene kadar) içinde, LLM ile oynanan bir şüphelinin hikâyesindeki **tek çelişkiyi** bulup suçlamaya yazar. Ortak dedektif (yine LLM) 90 saniyede bir ipucu verir. Kaybetme: süre biter ya da yanlış suçlama. Suçlamayı ayrı bir LLM "hakem" çağrısı EVET/HAYIR ile değerlendirir; API yoksa anahtar kelime eşleşmesi devreye girer.
+A 2D noir detective / visual novel for PC. Within 5 minutes (until the lawyer arrives), the player finds the **single contradiction** in the story of a suspect played by an LLM and writes it as the accusation. The partner detective (also an LLM) gives a hint every 90 seconds. Losing: time runs out or a wrong accusation. A separate LLM "judge" call rates the accusation YES/NO; if there is no API, keyword matching takes over.
 
-## 3. Teknik sözleşme (değiştirmeden önce ekibe sor)
+## 3. Technical contract (ask the team before changing it)
 
 - Unity **6000.3.27f2**, 2D, Built-in render pipeline, uGUI + TextMeshPro.
-- Ana sahne: `Assets/_Project/Scenes/Main_Interrogation.unity`.
-- Kod: `Assets/_Project/Scripts/`, namespace `GameStudio`.
-  - `GameManager` — durumlar (CaseFile, Interrogating, Won, Lost), sayaç, olaylar, `SubmitQuestion` / `SubmitAccusation`.
-  - `Debug/DebugChatUI` — geçici test arayüzü (IMGUI, F1 gizler, yalnız editör/geliştirme build'inde). Eren'in `UIManager`'ı gelince kapatılır; o zamana kadar oyunu editörde oynamanın yolu bu.
-  - `ApiManager` — OpenAI uyumlu Chat Completions isteği (40 sn zaman aşımı, 429/503'te bir kez yeniden deneme).
-  - `PromptManager` — şüpheli seçimi, konuşma geçmişi, şüpheli/ortak/hakem istemleri.
-  - `ApiConfig` — anahtarı `openai_config.json`'dan ya da `OPENAI_API_KEY` ortam değişkeninden okur.
-  - `SuspectProfile`, `PartnerProfile` — Efe'nin doldurduğu ScriptableObject'ler (`Assets/_Project/Data/`).
-- Arayüz `GameManager` olaylarına abone olur; oyun mantığını arayüze taşıma. Sözleşmenin tamamı `Docs/GOREVLER.md` tablosunda.
-- Yazdığın her yeni betiğin başına şu satırı koy: `// Yapay zekâ desteğiyle yazıldı (<araç adı>), <kişi> tarafından gözden geçirilecek.` Yorumlar Türkçe.
+- Main scene: `Assets/_Project/Scenes/Main_Interrogation.unity`.
+- Code: `Assets/_Project/Scripts/`, namespace `GameStudio`.
+  - `GameManager` — states (CaseFile, Interrogating, Won, Lost), timer, events, `SubmitQuestion` / `SubmitAccusation`.
+  - `Debug/DebugChatUI` — temporary test interface (IMGUI, F1 hides it, only in the editor/development build). It is turned off once Eren's `UIManager` arrives; until then it is the way to play the game in the editor.
+  - `ApiManager` — OpenAI-compatible Chat Completions request (40 s timeout, one retry on 429/503).
+  - `PromptManager` — suspect selection, conversation history, suspect/partner/judge prompts.
+  - `ApiConfig` — reads the key from `openai_config.json` or the `OPENAI_API_KEY` environment variable.
+  - `SuspectProfile`, `PartnerProfile` — ScriptableObjects filled in by Efe (`Assets/_Project/Data/`).
+- The interface subscribes to `GameManager` events; do not move game logic into the interface. The full contract is in the table in `Docs/TASKS.md`.
+- Put this line at the top of every new script you write: `// Written with AI assistance (<tool>); to be reviewed by <person>.` Comments and docs are in English.
 
-## 4. Kesin kurallar
+## 4. Strict rules
 
-- **API anahtarı asla repoya girmez.** Anahtar proje kökündeki `openai_config.json` dosyasında durur (`.gitignore`'da). Örnek: `openai_config.example.json`. Anahtarı sohbete yazdırma, loglama, koda gömme. Anahtarı kullanıcı kendisi yapıştırır.
-- Ücretsiz test için Google AI Studio (Gemini) anahtarı da olur; `openai_config.json` içinde `endpoint` = `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, `model` = `gemini-4-hydrogen`. Kod değişmez.
-- Repo herkese açık: **öğrenci numarası, kişisel bilgi, e-posta** commit'leme.
-- Git akışı: `main`'e doğrudan yazma. Her iş kendi `feature/<kisa-ad>` dalında, Pull Request ile birleşir. Commit'i kullanıcı onaylamadan atma.
-- Başkasının alanındaki dosyayı değiştirme (ör. Efe'nin asset'leri, Eren'in `UIManager`'ı); gerekiyorsa kullanıcıya söyle, ilgili kişiyle konuşsun.
-- Sahne (`.unity`) ve prefab dosyalarında çakışma çözmek zordur: aynı sahnede iki kişi aynı anda çalışmasın, sahneye dokunacaksan kullanıcıyı uyar.
-- Oyuna giren yapay zekâ görselleri/sesleri listelenir (teslim beyanı için) — Eren ve Raşit'in görev listesinde.
-- Build/teslim zip'ine `openai_config.json` girmez.
+- **The API key never goes into the repo.** The key stays in the `openai_config.json` file in the project root (listed in `.gitignore`). Example: `openai_config.example.json`. Do not print the key in the chat, log it or embed it in code. The user pastes the key themselves.
+- For free testing, a Google AI Studio (Gemini) key also works; in `openai_config.json`, `endpoint` = `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, `model` = `gemini-4-hydrogen`. The code does not change.
+- The repo is public: do not commit **student numbers, personal information or email addresses**.
+- Git flow: do not write directly to `main`. Each task is on its own `feature/<short-name>` branch and merged with a Pull Request. Do not commit without the user's approval.
+- Do not change files in someone else's area (e.g. Efe's assets, Eren's `UIManager`); if it is needed, tell the user so they can talk to that person.
+- Conflicts in scene (`.unity`) and prefab files are hard to resolve: two people should not work on the same scene at the same time; warn the user if you are going to touch the scene.
+- AI-generated images/sounds that go into the game are listed (for the submission disclosure) — it is on Eren's and Raşit's task lists.
+- `openai_config.json` does not go into the build/submission zip.
 
-## 5. Bitmiş sayma ölçütü
+## 5. Definition of done
 
-Kod değiştiyse Unity'de 0 derleme hatası ve Play Mode'da ilgili akışın denenmesi. Yapılmayan test "yapıldı" diye raporlanmaz; ne denendi, ne denenmedi açıkça yazılır. İlerleme `Docs/` altındaki dosyalarda işaretlenir.
+If code changed: 0 compile errors in Unity and the related flow tried in Play Mode. A test that was not run is not reported as "done"; write clearly what was tried and what was not. Progress is marked in the files under `Docs/`.

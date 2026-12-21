@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// İstemleri (prompt) hazırlar: şüpheli seçimi, konuşma geçmişi, ortak dedektif ve
-// hakem için mesaj listeleri. API'ye kendisi istek atmaz; sadece mesajları kurar.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Builds the prompts: suspect selection, conversation history, and message lists for the
+// partner detective and the judge. It does not send API requests itself; it only builds the messages.
 
 using System.Collections.Generic;
 using System.Text;
@@ -11,21 +11,21 @@ namespace GameStudio
 {
     public class PromptManager : MonoBehaviour
     {
-        [Tooltip("Oyunun başında aralarından rastgele biri seçilen şüpheliler.")]
+        [Tooltip("Suspects, one of whom is picked at random at the start of the game.")]
         [SerializeField] private SuspectProfile[] suspects = null;
 
-        [Tooltip("Ortak dedektif. Boş bırakılırsa ipucu verilmez.")]
+        [Tooltip("Partner detective. If left empty, no hints are given.")]
         [SerializeField] private PartnerProfile partner = null;
 
-        // Oyuncu ile şüpheli arasındaki konuşma (user / assistant sırayla).
-        // Şüphelinin cevapları burada ETİKETLİ durur ([CALM] ...), böylece model bağlamda
-        // hep etiketli örnek görür ve etiketi bırakmaz. Dışarıya etiketsiz hâli verilir.
+        // Conversation between the player and the suspect (user / assistant in turn).
+        // The suspect's replies are stored here TAGGED ([CALM] ...), so the model always sees tagged
+        // examples in context and keeps using the tag. They are given out without the tag.
         private readonly List<ChatMessage> history = new List<ChatMessage>();
 
-        // Bu turda ortağın verdiği ipuçları (aynı ipucunu tekrarlamasın diye).
+        // Hints the partner has given this round (so it does not repeat the same hint).
         private readonly List<string> givenHints = new List<string>();
 
-        // Bu oyunda seçilen şüpheli.
+        // The suspect chosen for this game.
         public SuspectProfile CurrentSuspect { get; private set; }
 
         public PartnerProfile Partner
@@ -38,8 +38,8 @@ namespace GameStudio
             get { return partner != null; }
         }
 
-        // Konuşmayı sadece okumak isteyenler için (ör. arayüz). Şüphelinin satırları
-        // ruh hâli etiketi silinmiş olarak verilir (her çağrıda yeni kopya).
+        // For those who only want to read the conversation (e.g. the UI). The suspect's lines are
+        // returned with the mood tag removed (a new copy on each call).
         public IReadOnlyList<ChatMessage> History
         {
             get
@@ -53,26 +53,26 @@ namespace GameStudio
             }
         }
 
-        // Son oyunda seçilen şüphelinin adı. Statik: yeniden başlatmada ve sahne yeniden
-        // yüklenince de korunur, böylece aynı şüpheli art arda gelmez.
+        // Name of the suspect chosen in the last game. Static: kept across restarts and scene
+        // reloads, so the same suspect does not come twice in a row.
         private static string lastSuspectName;
 
-        // Editörde "Enter Play Mode" ayarında alan yeniden yüklemesi kapalıysa statik alan
-        // oyundan oyuna taşınmasın diye her Play başında sıfırlanır.
+        // Reset at each Play start so the static field does not carry over between games when domain reload
+        // is disabled in the editor's "Enter Play Mode" settings.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             lastSuspectName = null;
         }
 
-        // Şüpheliye her cevabın başına ruh hâli etiketi koyduran ek (sistem isteminin sonuna eklenir).
+        // Addition that makes the suspect put a mood tag at the start of every reply (appended to the system prompt).
         private const string MoodInstruction =
             "FORMAT RULE: Begin every reply with exactly one tag that shows how cornered you feel right now: " +
             "[CALM], [TENSE] or [RATTLED]. Then continue with your spoken reply. " +
             "Use the tag only once, at the very start. Never mention or explain the tag.";
 
-        // Türkçe seçiliyken istemlerin sonuna eklenen kısa dil kuralları. İngilizcede istemler hiç değişmez.
-        // Etiket ve YES/NO sözleşmesi İngilizce kalır; böylece ayrıştırma kodu aynı çalışır.
+        // Short language rules appended to prompts when Turkish is selected. In English the prompts do not change at all.
+        // The tag and YES/NO contract stay in English, so the parsing code works the same.
         private const string SuspectTurkishRule =
             "LANGUAGE RULE: The detective speaks Turkish. Reply in natural spoken Turkish. " +
             "This overrides any earlier instruction to speak English. " +
@@ -85,21 +85,21 @@ namespace GameStudio
             "- The accusation may be written in Turkish or English. Judge it by its meaning; the wording or language does not matter. " +
             "Still answer in English with exactly one word: YES or NO.";
 
-        // Metnin BAŞINDAKİ ruh hâli etiketi. Etiketten önce boşluk, tırnak ve en çok üç '*' olabilir.
-        // Büyük/küçük harf duyarsız; köşeli parantez içinde boşluk olabilir. Metnin ortasındaki etiketlere dokunulmaz.
+        // Mood tag at the START of the text. Whitespace, quotes and up to three '*' may come before the tag.
+        // Case-insensitive; spaces allowed inside the brackets. Tags in the middle of the text are left alone.
         private static readonly Regex LeadingMoodTagRegex = new Regex(
             "^(?<lead>[\\s\"'“”‘’]*)(?<stars>\\*{0,3})\\[\\s*(?<tag>CALM|TENSE|RATTLED)\\s*\\]",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        // Listeden rastgele bir şüpheli seçer; geçmişi ve verilen ipuçlarını temizler. Liste boşsa null döner.
-        // Birden çok şüpheli varsa bir önceki oyunun şüphelisi seçilmez.
+        // Picks a random suspect from the list; clears history and given hints. Returns null if the list is empty.
+        // If there is more than one suspect, the previous game's suspect is not picked.
         public SuspectProfile SelectRandomSuspect()
         {
             history.Clear();
             givenHints.Clear();
             CurrentSuspect = null;
 
-            // Boş (atanmamış) kutucukları atla.
+            // Skip empty (unassigned) slots.
             List<SuspectProfile> valid = new List<SuspectProfile>();
             if (suspects != null)
             {
@@ -111,11 +111,11 @@ namespace GameStudio
 
             if (valid.Count == 0)
             {
-                Debug.LogError("[PromptManager] Hiç şüpheli atanmamış. Inspector'dan Suspects listesine en az bir SuspectProfile ekleyin.");
+                Debug.LogError("[PromptManager] No suspect assigned. Add at least one SuspectProfile to the Suspects list in the Inspector.");
                 return null;
             }
 
-            // Art arda aynı şüpheli gelmesin: birden çok aday varsa öncekini çıkar.
+            // No same suspect twice in a row: if there is more than one candidate, remove the previous one.
             if (valid.Count > 1 && !string.IsNullOrEmpty(lastSuspectName))
             {
                 List<SuspectProfile> others = new List<SuspectProfile>();
@@ -131,7 +131,7 @@ namespace GameStudio
             return CurrentSuspect;
         }
 
-        // Şüpheliye gönderilecek mesajlar: sistem istemi (+ ruh hâli etiketi kuralı) + önceki konuşma (etiketli) + yeni soru.
+        // Messages to send to the suspect: system prompt (+ mood tag rule) + previous conversation (tagged) + new question.
         public List<ChatMessage> BuildSuspectMessages(string playerText)
         {
             List<ChatMessage> messages = new List<ChatMessage>();
@@ -146,16 +146,16 @@ namespace GameStudio
             return messages;
         }
 
-        // Cevap başarıyla geldikten sonra soru ve cevabı geçmişe olduğu gibi ekler.
-        // (Hata olursa eklenmez, böylece yarım kalmış soru geçmişi bozmaz.)
+        // After a successful reply, adds the question and reply to history as they are.
+        // (Nothing is added on error, so a half-finished question does not corrupt history.)
         public void AddExchange(string playerText, string suspectReply)
         {
             history.Add(new ChatMessage(ChatMessage.RoleUser, playerText));
             history.Add(new ChatMessage(ChatMessage.RoleAssistant, suspectReply));
         }
 
-        // Şüphelinin cevabını etiketli olarak geçmişe ekler. Cevabın başında etiket yoksa
-        // verilen ruh hâlinin etiketi başa konur (bağlamdaki örnekler hep etiketli kalsın).
+        // Adds the suspect's reply to history with a tag. If the reply has no tag at the start,
+        // the tag of the given mood is put first (so examples in context are always tagged).
         public void AddSuspectExchange(string playerText, string rawReply, SuspectMood mood)
         {
             string reply = rawReply ?? "";
@@ -168,7 +168,7 @@ namespace GameStudio
             AddExchange(playerText, reply);
         }
 
-        // Ortağın bu turda verdiği ipucunu kaydeder (bir sonraki istekte "tekrarlama" listesine girer).
+        // Records the hint the partner gave this round (goes into the "do not repeat" list of the next request).
         public void RecordPartnerHint(string hint)
         {
             if (!string.IsNullOrWhiteSpace(hint))
@@ -177,12 +177,12 @@ namespace GameStudio
             }
         }
 
-        // Ortak dedektife gönderilecek mesajlar.
-        // System: ortağın istemi + kurallar + gizli notlar (partnerHintNotes; boşsa gizli çelişki).
-        // User: <transcript> içinde konuşma dökümü + daha önce verilen ipuçları + görev.
+        // Messages to send to the partner detective.
+        // System: partner prompt + rules + secret notes (partnerHintNotes; the hidden contradiction if empty).
+        // User: conversation transcript inside <transcript> + previously given hints + task.
         public List<ChatMessage> BuildPartnerMessages()
         {
-            // Ortağın oyuncuyu nereye yönlendireceği: önce Efe'nin ipucu notları, yoksa gizli çelişki.
+            // Where the partner should steer the player: Efe's hint notes first, otherwise the hidden contradiction.
             string direction = "";
             if (CurrentSuspect != null)
             {
@@ -233,7 +233,7 @@ namespace GameStudio
             return messages;
         }
 
-        // Hakeme gönderilecek mesajlar. Hakem sadece YES ya da NO cevabı vermeli.
+        // Messages to send to the judge. The judge must answer only YES or NO.
         public List<ChatMessage> BuildJudgeMessages(string accusation)
         {
             string contradiction = CurrentSuspect != null ? CurrentSuspect.hiddenContradiction : "";
@@ -252,7 +252,7 @@ namespace GameStudio
             if (SuspectText.IsTurkish) sb.AppendLine(JudgeTurkishRule);
             sb.Append("Answer with exactly one word: YES or NO. No other text.");
 
-            // Oyuncu etiketi kapatıp kendi talimatını ekleyemesin diye < ve > karakterlerini siliyoruz.
+            // We remove < and > so the player cannot close the tag and add their own instructions.
             string safeAccusation = StripAngles(accusation);
 
             List<ChatMessage> messages = new List<ChatMessage>();
@@ -261,8 +261,8 @@ namespace GameStudio
             return messages;
         }
 
-        // Çevrim dışı yedek kontrol: kabul edilen kelimelerden biri suçlamada TAM KELİME olarak geçiyor mu?
-        // Büyük/küçük harf duyarsız. \b kelime sınırı sayesinde ör. "saat" kelimesi "saatçi" içinde eşleşmez.
+        // Offline fallback check: does one of the accepted words appear in the accusation as a WHOLE WORD?
+        // Case-insensitive. Thanks to the \b word boundary, e.g. the word "saat" does not match inside "saatçi".
         public bool KeywordMatch(string accusation)
         {
             if (string.IsNullOrWhiteSpace(accusation) || CurrentSuspect == null)
@@ -270,8 +270,8 @@ namespace GameStudio
                 return false;
             }
 
-            // İki dilin kelimeleri birlikte aranır (oyuncu hangi dilde yazarsa yazsın). Harfler sadeleştirilir:
-            // İ/ı/I/i ve ğ ş ç ö ü aksansız eşlenir; böylece "ILIK" ile "ılık" ya da "İş" ile "is" de tutar.
+            // Words of both languages are searched together (whatever language the player writes in). Letters are simplified:
+            // İ/ı/I/i and ğ ş ç ö ü are matched without diacritics, so "ILIK" also matches "ılık", and "İş" matches "is".
             string folded = SuspectText.Fold(accusation);
             foreach (string keyword in SuspectText.Keywords(CurrentSuspect))
             {
@@ -286,13 +286,13 @@ namespace GameStudio
             return false;
         }
 
-        // Şüphelinin cevabının BAŞINDAKİ ruh hâli etiketini ayrıştırır ve yalnız onu siler.
-        // - Etiketten önceki boşluk silinir, tırnak korunur ("[TENSE] No." → "No.").
-        // - Etiketten önce '*' varsa hemen ardından gelen aynı sayıdaki '*' de silinir (**[TENSE]** → ""),
-        //   etiketten önce '*' yoksa sonraki yıldızlara dokunulmaz ([TENSE]**No.** → **No.**).
-        // - Etiketten hemen sonraki ':' / '-' / '–' / '—' ve boşluklar silinir.
-        // - Metnin ortasındaki etiketler olduğu gibi kalır.
-        // Etiket yoksa false döner, mood Calm olur ve metin olduğu gibi (yalnız Trim) kalır.
+        // Parses the mood tag at the START of the suspect's reply and removes only that.
+        // - Whitespace before the tag is removed, a quote is kept ("[TENSE] No." → "No.").
+        // - If there is '*' before the tag, the same number of '*' right after it is removed too (**[TENSE]** → ""),
+        // if there is no '*' before the tag, later asterisks are left alone ([TENSE]**No.** → **No.**).
+        // - ':' / '-' / '–' / '—' and whitespace right after the tag are removed.
+        // - Tags in the middle of the text stay as they are.
+        // Returns false if there is no tag; mood is Calm and the text stays as is (only trimmed).
         public static bool TryExtractMood(string reply, out SuspectMood mood, out string cleaned)
         {
             mood = SuspectMood.Calm;
@@ -312,7 +312,7 @@ namespace GameStudio
 
             int i = m.Index + m.Length;
 
-            // Açılıştaki yıldız sayısı kadar kapanış yıldızını ye.
+            // Consume as many closing asterisks as there were opening ones.
             int stars = m.Groups["stars"].Value.Length;
             while (stars > 0 && i < text.Length && text[i] == '*')
             {
@@ -320,17 +320,17 @@ namespace GameStudio
                 stars--;
             }
 
-            // Etiketten sonraki boşluk, tek bir ayraç (: - – —) ve yine boşluk.
+            // Whitespace after the tag, a single separator (: - – —) and whitespace again.
             while (i < text.Length && (text[i] == ' ' || text[i] == '\t')) i++;
             if (i < text.Length && (text[i] == ':' || text[i] == '-' || text[i] == '–' || text[i] == '—')) i++;
             while (i < text.Length && char.IsWhiteSpace(text[i])) i++;
 
-            string lead = m.Groups["lead"].Value.Trim(); // baştaki tırnak korunur, boşluk atılır
+            string lead = m.Groups["lead"].Value.Trim(); // keep the leading quote, drop whitespace
             cleaned = (lead + text.Substring(i)).Trim();
             return true;
         }
 
-        // Ruh hâlinin geçmişe yazılan etiketi.
+        // The tag written to history for the mood.
         private static string MoodTag(SuspectMood mood)
         {
             switch (mood)
@@ -341,7 +341,7 @@ namespace GameStudio
             }
         }
 
-        // Geçmişteki bir mesajın dışarıya gösterilecek hâli (şüpheli satırında etiket silinir).
+        // The outward-facing form of a history message (the tag is removed from suspect lines).
         private static string CleanContent(ChatMessage m)
         {
             if (m.role != ChatMessage.RoleAssistant)
@@ -355,14 +355,14 @@ namespace GameStudio
             return cleaned;
         }
 
-        // İstemdeki etiketleri kapatıp talimat eklenemesin diye < ve > karakterlerini siler.
+        // Removes < and > so prompt tags cannot be closed to inject instructions.
         private static string StripAngles(string text)
         {
             return (text ?? "").Replace("<", "").Replace(">", "");
         }
 
-        // Konuşmayı okunabilir metne çevirir: "Detective: ... / Suspect: ..."
-        // Şüpheli satırlarında etiket silinir; bütün satırlardan < ve > atılır.
+        // Turns the conversation into readable text: "Detective: ... / Suspect: ..."
+        // The tag is removed from suspect lines; < and > are stripped from all lines.
         private string BuildTranscript()
         {
             if (history.Count == 0)

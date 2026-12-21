@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Duraklatma penceresi: RESUME, HOW TO PLAY, MAIN MENU, QUIT. Sayaç ve ses davranışı GameManager.SetPaused'da;
-// burası yalnız görünüm ve düğmeler. Ölçüler: UITheme.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Pause window: RESUME, HOW TO PLAY, MAIN MENU, QUIT. Timer and sound behavior is in GameManager.SetPaused;
+// this is only appearance and buttons. Sizes: UITheme.
 
 using System;
 using TMPro;

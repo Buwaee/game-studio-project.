@@ -1,7 +1,7 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Yapımcılar: ekip ve roller, arayüz tasarımı (Eren), kullanılan yapay zekâ araçları, üçüncü taraf varlıklar
-// ve lisanslar. Yalnız doğrulanmış bilgi yazılır; metinler LocalizationManager tablosunda (credits_*).
-// Soyadı, e-posta ve öğrenci numarası ekrana YAZILMAZ (depo herkese açık).
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Credits: team and roles, interface design (Eren), AI tools used, third-party assets
+// and licenses. Only verified information is written; texts are in the LocalizationManager table (credits_*).
+// Surname, e-mail and student number are NOT written on screen (the repository is public).
 
 using System;
 using TMPro;
@@ -16,7 +16,7 @@ namespace GameStudio
         private readonly TextMeshProUGUI modelLabel;
         private readonly Func<string> modelName;
 
-        // Yapımcılar açılırken çağrılır: model adı o anki yapılandırmadan okunur.
+        // Called when the credits open: the model name is read from the current configuration.
         public void RefreshModel()
         {
             if (modelLabel != null) modelLabel.text = ComposeModel();
@@ -30,7 +30,7 @@ namespace GameStudio
                 : string.Format(LocalizationManager.Get("credits_model"), name);
         }
 
-        // modelName: oyunun o an kullandığı model adını verir (bağlantı yoksa null). Yalnız ad; anahtar ve adres hiç gelmez.
+        // modelName: gives the model name the game is currently using (null if there is no connection). Name only; the key and address are never passed.
         public CreditsScreen(Transform parent, LocBinder loc, Action onBack, Func<string> modelName)
         {
             RectTransform screen = UIKit.CreateScreen("CreditsScreen", parent);
@@ -53,7 +53,7 @@ namespace GameStudio
             TeamRow(content, loc, "Efe", "credits_role_efe");
             TeamRow(content, loc, "Baha", "credits_role_baha");
             TeamRow(content, loc, "Eren", "credits_role_eren");
-            TeamRow(content, loc, "RAŞİT", "credits_role_rasit"); // büyük harfle yazıldı: İngilizce modda da doğru "İ" çıksın (otomatik büyütme "i" harfini "I" yapar)
+            TeamRow(content, loc, "RAŞİT", "credits_role_rasit"); // written in uppercase so the correct "İ" shows in English mode too (automatic uppercasing turns "i" into "I")
 
             Heading(content, loc, "credits_ui_h", true);
             Body(content, loc, "credits_ui");

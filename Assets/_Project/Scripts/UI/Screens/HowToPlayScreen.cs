@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Nasıl oynanır: iki sütunlu kısa bölümler (amaç, soru, dava dosyası, suçlama, ipucu, sayaç, şüpheli,
-// kazanma/kaybetme, tuşlar). Metinler LocalizationManager tablosunda (howto_*). Ölçüler: UITheme.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// How to play: short sections in two columns (goal, question, case file, accusation, hint, timer, suspect,
+// winning/losing, keys). Texts are in the LocalizationManager table (howto_*). Sizes: UITheme.
 
 using System;
 using TMPro;

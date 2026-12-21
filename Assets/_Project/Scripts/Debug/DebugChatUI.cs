@@ -1,10 +1,10 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// GEÇİCİ geliştirici test arayüzü (IMGUI / OnGUI). Ekip, Eren'in asıl arayüzü gelmeden
-// sorguyu editörde oynayabilsin diye var. Prefab, Canvas, TextMeshPro kullanmaz; böylece
-// Eren'in UIManager'ı ile çakışmaz. Eren'in UIManager'ı sahneye girince "DebugUI" nesnesini
-// kapatın ya da bu dosyayı ve nesneyi silin. Geliştirme dışı build'lerde kendini kapatır.
-// Sözleşme (Docs/GOREVLER.md "Arayüz bağlantısı"): GameManager olaylarına OnEnable'da abone olur,
-// OnDisable'da bırakır; metni yalnız StartInterrogation / SubmitQuestion / SubmitAccusation ile gönderir.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// TEMPORARY developer test UI (IMGUI / OnGUI). Exists so the team can play the interrogation in the editor
+// before Eren's real UI arrives. Uses no prefab, Canvas or TextMeshPro, so it does not
+// clash with Eren's UIManager. Once Eren's UIManager is in the scene, disable the "DebugUI"
+// object or delete this file and the object. Disables itself in non-development builds.
+// Contract (Docs/TASKS.md "UI connection"): subscribes to GameManager events in OnEnable,
+// unsubscribes in OnDisable; sends text only via StartInterrogation / SubmitQuestion / SubmitAccusation.
 
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,16 +14,16 @@ namespace GameStudio
 {
     public class DebugChatUI : MonoBehaviour
     {
-        [Header("Bağlantılar (boşsa sahnede aranır)")]
+        [Header("References (searched in the scene if empty)")]
         [SerializeField] private GameManager gameManager = null;
 
-        [Header("Görünüm")]
-        [Tooltip("Arayüz görünsün mü? Oyun sırasında F1 ile açılıp kapanır.")]
+        [Header("Appearance")]
+        [Tooltip("Show the UI? Toggled with F1 during play.")]
         [SerializeField] private bool showUI = true;
 
         private const float ReferenceHeight = 1080f;
         private const float AccuseConfirmSeconds = 3f;
-        private const float AccuseConfirmMinDelay = 0.4f; // çift tıklamayla yanlışlıkla suçlamayı önler
+        private const float AccuseConfirmMinDelay = 0.4f; // prevents accidental accusation by double-click
         private const int MaxLogEntries = 200;
         private const string InputControlName = "DebugChatInput";
 
@@ -32,10 +32,10 @@ namespace GameStudio
         private struct LogEntry
         {
             public Speaker speaker;
-            public string display; // "Konuşan: metin" — AddLog'da bir kez hazırlanır
+            public string display; // "Speaker: text" — built once in AddLog
         }
 
-        // Olaylardan gelen durum (abone olunca GameManager'dan da okunur).
+        // State from events (also read from GameManager on subscribe).
         private GameState state = GameState.CaseFile;
         private float remainingSeconds;
         private bool busy;
@@ -50,17 +50,17 @@ namespace GameStudio
         private string inputText = "";
         private bool refocusInput;
 
-        // Suçlama onayı: ilk tıklamadan sonra 0,4–3 sn içinde ikinci tıklama gerekir.
+        // Accusation confirm: after the first click a second click is needed within 0.4–3 s.
         private float accuseFirstClickTime = -100f;
         private string accuseConfirmText = "";
 
-        // OnGUI içinde oyun durumu değiştirilmez (IMGUI düzen hatası olmasın diye);
-        // butonlar bir istek bırakır, Update'te çalıştırılır.
+        // Game state is not changed inside OnGUI (to avoid IMGUI layout errors);
+        // buttons leave a request, which runs in Update.
         private enum PendingAction { None, Start, Question, Accuse, Restart }
         private PendingAction pending = PendingAction.None;
         private string pendingText = "";
 
-        // Stiller bir kez oluşturulur (her karede yeniden yaratılmaz).
+        // Styles are created once (not recreated every frame).
         private bool stylesReady;
         private GUIStyle labelStyle, titleStyle, bigStyle, boxStyle, buttonStyle, fieldStyle, warnStyle;
         private GUIStyle footerStyle, counterStyle;
@@ -70,7 +70,7 @@ namespace GameStudio
 
         private void Awake()
         {
-            // Geliştirme dışı build'de bu geçici arayüz çalışmaz (editör debug sayılır).
+            // This temporary UI does not run in non-development builds (the editor counts as debug).
             if (!UnityEngine.Debug.isDebugBuild)
             {
                 enabled = false;
@@ -95,9 +95,9 @@ namespace GameStudio
             Unsubscribe();
         }
 
-        // Asıl arayüz (UIManager) sahnedeyse bu geçici arayüz kendini kapatır (çift arayüz olmasın).
-        // UIManager AfterSceneLoad'da oluşturulduğu için denetim Awake/OnEnable'da değil, Start'ta
-        // ve ilk Update'te yapılır. UIManager TMP kaynakları yüzünden kapalı kaldıysa bu arayüz açık kalır.
+        // If the real UI (UIManager) is in the scene, this temporary UI disables itself (no double UI).
+        // UIManager is created in AfterSceneLoad, so the check is done in Start and the first Update,
+        // not in Awake/OnEnable. If UIManager stayed disabled because of TMP resources, this UI stays on.
         private bool checkedForRealUI;
 
         private void Start()
@@ -140,7 +140,7 @@ namespace GameStudio
             gameManager.GameOver += OnGameOver;
             subscribed = true;
 
-            // Geç abone olduysak güncel değerleri buradan oku.
+            // If we subscribed late, read the current values here.
             state = gameManager.CurrentState;
             remainingSeconds = gameManager.RemainingSeconds;
             busy = gameManager.IsBusy;
@@ -168,7 +168,7 @@ namespace GameStudio
             subscribed = false;
         }
 
-        // ---- Olay işleyicileri (kapatıldıktan sonra gelse de sorun çıkarmaz) ----
+        // ---- Event handlers (harmless even if they arrive after disabling) ----
 
         private void OnStateChanged(GameState newState)
         {
@@ -191,14 +191,14 @@ namespace GameStudio
         {
             if (this == null) return;
             AddLog(Speaker.Player, text);
-            inputText = ""; // Soru gerçekten gönderildi, kutuyu temizle.
+            inputText = ""; // The question was actually sent, clear the box.
             ResetAccuseConfirm();
         }
 
         private void OnPlayerAccusation(string text)
         {
             if (this == null) return;
-            AddLog(Speaker.Player, "Suçlama: " + text);
+            AddLog(Speaker.Player, "Accusation: " + text);
         }
 
         private void OnSuspectReply(string text)
@@ -257,7 +257,7 @@ namespace GameStudio
             accuseConfirmText = "";
         }
 
-        // ---- Update: F1 ve bekleyen buton istekleri ----
+        // ---- Update: F1 and pending button requests ----
 
         private void Update()
         {
@@ -302,7 +302,7 @@ namespace GameStudio
                     gameManager.SubmitQuestion(text);
                     break;
                 case PendingAction.Accuse:
-                    // Kayda yazma PlayerAccusation olayında yapılır (yalnız suçlama kabul edilirse).
+                    // Logging happens in the PlayerAccusation event (only if the accusation is accepted).
                     gameManager.SubmitAccusation(text);
                     break;
             }
@@ -321,7 +321,7 @@ namespace GameStudio
             }
         }
 
-        // ---- Çizim ----
+        // ---- Drawing ----
 
         private void OnGUI()
         {
@@ -332,7 +332,7 @@ namespace GameStudio
 
             EnsureStyles();
 
-            // 1080 yüksekliğe göre ölçekle: 1920x1080 ve 1280x720'de aynı oranda görünür.
+            // Scale by a height of 1080: looks the same at 1920x1080 and 1280x720.
             float scale = Mathf.Max(0.1f, Screen.height / ReferenceHeight);
             Matrix4x4 oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
@@ -341,7 +341,7 @@ namespace GameStudio
 
             if (gameManager == null)
             {
-                GUI.Label(new Rect(20f, 20f, w - 40f, 40f), "[DebugChatUI] Sahnede GameManager bulunamadı.", warnStyle);
+                GUI.Label(new Rect(20f, 20f, w - 40f, 40f), "[DebugChatUI] No GameManager found in the scene.", warnStyle);
                 GUI.matrix = oldMatrix;
                 return;
             }
@@ -350,7 +350,7 @@ namespace GameStudio
             if (!gameManager.IsApiValid)
             {
                 GUI.Label(new Rect(20f, top, w - 40f, 34f),
-                    "API anahtarı yok: proje kökündeki openai_config.json dosyasına anahtar koy.", warnStyle);
+                    "No API key: put a key in the openai_config.json file in the project root.", warnStyle);
                 top += 40f;
             }
 
@@ -369,18 +369,18 @@ namespace GameStudio
                     break;
             }
 
-            GUI.Label(new Rect(20f, h - 30f, w - 40f, 24f), "Geçici debug arayüzü — F1: gizle/göster", footerStyle);
+            GUI.Label(new Rect(20f, h - 30f, w - 40f, 24f), "Temporary debug UI — F1: hide/show", footerStyle);
             GUI.matrix = oldMatrix;
         }
 
-        // Sorgu dışındaki ekranlarda son hata sarı satır olarak gösterilir. Kullanılan yüksekliği döner.
+        // Outside the interrogation screen the last error shows as a yellow line. Returns the height used.
         private float DrawLastError(Rect area)
         {
             if (string.IsNullOrEmpty(lastError))
             {
                 return 0f;
             }
-            GUI.Label(new Rect(area.x, area.y, area.width, 34f), "Sistem: " + lastError, warnStyle);
+            GUI.Label(new Rect(area.x, area.y, area.width, 34f), "System: " + lastError, warnStyle);
             return 40f;
         }
 
@@ -392,21 +392,21 @@ namespace GameStudio
             string name = SuspectName(suspect);
             string summary = suspect != null && !string.IsNullOrEmpty(suspect.caseFileSummary)
                 ? suspect.caseFileSummary
-                : "Dava dosyası (özet bulunamadı).";
+                : "Case file (summary not found).";
 
             float panelW = Mathf.Min(1100f, area.width);
             Rect panel = new Rect(area.x + (area.width - panelW) * 0.5f, area.y + 40f + errH, panelW, area.height - 120f - errH);
             GUI.Box(panel, GUIContent.none, boxStyle);
 
             GUILayout.BeginArea(new Rect(panel.x + 20f, panel.y + 20f, panel.width - 40f, panel.height - 40f));
-            GUILayout.Label("Dava dosyası", titleStyle);
-            GUILayout.Label("Şüpheli: " + name, labelStyle);
+            GUILayout.Label("Case file", titleStyle);
+            GUILayout.Label("Suspect: " + name, labelStyle);
             GUILayout.Space(12f);
             GUILayout.Label(summary, labelStyle);
             GUILayout.EndArea();
 
             Rect btn = new Rect(area.x + (area.width - 320f) * 0.5f, panel.yMax + 16f, 320f, 56f);
-            if (GUI.Button(btn, "Sorguyu Başlat", buttonStyle))
+            if (GUI.Button(btn, "Start Interrogation", buttonStyle))
             {
                 pending = PendingAction.Start;
             }
@@ -416,26 +416,26 @@ namespace GameStudio
         {
             string suspectName = SuspectName(gameManager.CurrentSuspect);
 
-            // Üst bar: sayaç + şüpheli adı
+            // Top bar: timer + suspect name
             Rect bar = new Rect(area.x, area.y, area.width, 50f);
             GUI.Box(bar, GUIContent.none, boxStyle);
             int total = Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds));
-            string timer = string.Format("Avukat: {0:00}:{1:00}", total / 60, total % 60);
+            string timer = string.Format("Lawyer: {0:00}:{1:00}", total / 60, total % 60);
             GUI.Label(new Rect(bar.x + 16f, bar.y + 8f, 300f, 34f), timer, remainingSeconds < 30f ? timerRedStyle : timerStyle);
-            GUI.Label(new Rect(bar.x + 330f, bar.y + 10f, bar.width - 346f, 30f), "Şüpheli: " + suspectName, labelStyle);
+            GUI.Label(new Rect(bar.x + 330f, bar.y + 10f, bar.width - 346f, 30f), "Suspect: " + suspectName, labelStyle);
 
-            // Alt bar: yazı kutusu + butonlar
+            // Bottom bar: text box + buttons
             float bottomH = 60f;
             Rect bottom = new Rect(area.x, area.yMax - bottomH, area.width, bottomH);
 
-            // Sohbet kaydı
+            // Chat log
             float busyH = 30f;
             Rect logRect = new Rect(area.x, bar.yMax + 10f, area.width, bottom.y - bar.yMax - 20f - busyH);
             DrawLog(logRect);
 
             if (busy)
             {
-                GUI.Label(new Rect(area.x + 8f, logRect.yMax + 2f, 400f, busyH), "Cevap bekleniyor...", warnStyle);
+                GUI.Label(new Rect(area.x + 8f, logRect.yMax + 2f, 400f, busyH), "Waiting for reply...", warnStyle);
             }
 
             bool canType = !busy && state == GameState.Interrogating;
@@ -445,7 +445,7 @@ namespace GameStudio
             Rect askRect = new Rect(fieldRect.xMax + 10f, bottom.y + 6f, btnW, 48f);
             Rect accuseRect = new Rect(askRect.xMax + 10f, bottom.y + 6f, accuseW, 48f);
 
-            // Enter: TextField çizilmeden önce yakalanır.
+            // Enter: caught before the TextField is drawn.
             Event e = Event.current;
             bool enterPressed = e.type == EventType.KeyDown
                 && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n')
@@ -464,24 +464,24 @@ namespace GameStudio
             if (newText != inputText)
             {
                 inputText = newText;
-                ResetAccuseConfirm(); // metin değişince onay sıfırlanır
+                ResetAccuseConfirm(); // confirmation resets when the text changes
             }
 
-            // Cevap gelince (kutu kilitliyken odak kaybolur) odağı yazı kutusuna geri ver.
+            // When the reply arrives, give focus back to the text box (focus is lost while it is locked).
             if (refocusInput && canType)
             {
                 GUI.FocusControl(InputControlName);
                 refocusInput = false;
             }
 
-            if (GUI.Button(askRect, "Sor", buttonStyle))
+            if (GUI.Button(askRect, "Ask", buttonStyle))
             {
                 QueueQuestion();
             }
 
             float sinceFirst = Time.unscaledTime - accuseFirstClickTime;
             bool confirming = sinceFirst <= AccuseConfirmSeconds && accuseConfirmText == inputText;
-            if (GUI.Button(accuseRect, confirming ? "Emin misin? Suçla" : "Suçla", buttonStyle))
+            if (GUI.Button(accuseRect, confirming ? "Are you sure? Accuse" : "Accuse", buttonStyle))
             {
                 if (string.IsNullOrWhiteSpace(inputText))
                 {
@@ -498,12 +498,12 @@ namespace GameStudio
                     pending = PendingAction.Accuse;
                     pendingText = inputText;
                 }
-                // 0,4 sn'den önceki ikinci tıklama yok sayılır (onay sürer).
+                // A second click before 0.4 s is ignored (confirmation stays active).
             }
 
             GUI.enabled = oldEnabled;
 
-            // Karakter sayacı: "Cevap bekleniyor..." yazısıyla çakışmasın diye sağda.
+            // Character counter: on the right so it does not overlap the "Waiting for reply..." text.
             GUI.Label(new Rect(area.xMax - 200f, logRect.yMax + 2f, 200f, busyH),
                 (inputText ?? "").Length + " / " + gameManager.MaxInputChars, counterStyle);
         }
@@ -522,8 +522,8 @@ namespace GameStudio
         {
             GUI.Box(rect, GUIContent.none, boxStyle);
 
-            // Otomatik aşağı kaydırma: Layout olayında uygulanır, böylece aynı karedeki Layout ve
-            // Repaint aynı kaydırma değerini kullanır (scroll view değeri içerik boyuna sıkıştırır).
+            // Auto scroll to bottom: applied on the Layout event so that Layout and Repaint in the same frame
+            // use the same scroll value (the scroll view clamps it to the content height).
             if (scrollToBottom && Event.current.type == EventType.Layout)
             {
                 scrollPos.y = float.MaxValue;
@@ -547,7 +547,7 @@ namespace GameStudio
             float errH = DrawLastError(area);
 
             bool won = hasResult ? resultWon : state == GameState.Won;
-            string text = hasResult ? TranslateReason(resultReason) : (won ? "Kazandın" : "Kaybettin");
+            string text = hasResult ? TranslateReason(resultReason) : (won ? "You won" : "You lost");
 
             Color old = GUI.contentColor;
             GUI.contentColor = won ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.45f, 0.45f);
@@ -556,12 +556,12 @@ namespace GameStudio
             GUI.contentColor = old;
 
             Rect btn = new Rect(area.x + (area.width - 320f) * 0.5f, titleRect.yMax + 10f, 320f, 56f);
-            if (GUI.Button(btn, "Yeniden Başla", buttonStyle))
+            if (GUI.Button(btn, "Restart", buttonStyle))
             {
                 pending = PendingAction.Restart;
             }
 
-            // Sohbet kaydı (salt okunur, kaydırılabilir).
+            // Chat log (read-only, scrollable).
             Rect logRect = new Rect(area.x, btn.yMax + 20f, area.width, area.yMax - btn.yMax - 20f);
             if (logRect.height > 60f)
             {
@@ -573,26 +573,26 @@ namespace GameStudio
         {
             switch (reason)
             {
-                case GameOverReason.CorrectAccusation: return "Doğru suçlama — kazandın";
-                case GameOverReason.WrongAccusation: return "Yanlış suçlama — kaybettin";
-                case GameOverReason.LawyerArrived: return "Avukat geldi — süre doldu, kaybettin";
+                case GameOverReason.CorrectAccusation: return "Correct accusation — you won";
+                case GameOverReason.WrongAccusation: return "Wrong accusation — you lost";
+                case GameOverReason.LawyerArrived: return "The lawyer arrived — time is up, you lost";
                 default: return reason.ToString();
             }
         }
 
         private static string SuspectName(SuspectProfile suspect)
         {
-            return suspect != null && !string.IsNullOrEmpty(suspect.displayName) ? suspect.displayName : "Şüpheli";
+            return suspect != null && !string.IsNullOrEmpty(suspect.displayName) ? suspect.displayName : "Suspect";
         }
 
         private string Prefix(Speaker speaker)
         {
             switch (speaker)
             {
-                case Speaker.Player: return "Sen: ";
+                case Speaker.Player: return "You: ";
                 case Speaker.Suspect: return SuspectName(gameManager != null ? gameManager.CurrentSuspect : null) + ": ";
-                case Speaker.Partner: return "Ortak: ";
-                default: return "Sistem: ";
+                case Speaker.Partner: return "Partner: ";
+                default: return "System: ";
             }
         }
 
@@ -607,7 +607,7 @@ namespace GameStudio
             }
         }
 
-        // GUI.skin yalnız OnGUI içinde kullanılabildiği için stiller ilk çizimde bir kez kurulur.
+        // GUI.skin can only be used inside OnGUI, so styles are set up once on the first draw.
         private void EnsureStyles()
         {
             if (stylesReady)

@@ -1,7 +1,7 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Ana menü: oyun adı, üç şüphelinin fotoğrafı, START / HOW TO PLAY / CREDITS / QUIT ve TR/EN düğmesi.
-// Resim: Art/Portraits/mugshot_clara|marcus|evelyn.png (UIArtLibrary üzerinden); yoksa Eren'in portrait_suspect_01..03.png siluetleri.
-// Ölçüler: UITheme. Oyun mantığı yok.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Main menu: game name, photos of the three suspects, START / HOW TO PLAY / CREDITS / QUIT and the TR/EN button.
+// Image: Art/Portraits/mugshot_clara|marcus|evelyn.png (via UIArtLibrary); otherwise Eren's portrait_suspect_01..03.png silhouettes.
+// Sizes: UITheme. No game logic.
 
 using System;
 using TMPro;
@@ -28,10 +28,10 @@ namespace GameStudio
 
             TextMeshProUGUI tagline = NoirUI.CreateText("Tagline", screen, "", 30f, NoirArt.TextDim, TextAlignmentOptions.Top, FontStyles.Italic);
             loc.Bind(tagline, "menu_tagline");
-            UIKit.PlaceTopCenter(tagline.rectTransform, 0f, 262f, 1500f, 44f); // lambanın ampulünün (y~215-245) altında
+            UIKit.PlaceTopCenter(tagline.rectTransform, 0f, 262f, 1500f, 44f); // below the lamp bulb (y~215-245)
 
-            // Üç şüphelinin fotoğrafı (Clara, Marcus, Evelyn): yan yana, ince altın çerçeveli, dikey (4:5) kart.
-            // Fotoğraf yoksa Eren'in silueti, o da yoksa kodla çizilen siluet gösterilir (yedek zinciri).
+            // Photos of the three suspects (Clara, Marcus, Evelyn): side by side, thin gold frame, vertical (4:5) cards.
+            // If there is no photo, Eren's silhouette is shown, and if that is missing too, the code-drawn silhouette (fallback chain).
             float cardW = UITheme.MenuMugshotWidth;
             float cardH = UITheme.MenuMugshotHeight;
             float step = cardW + UITheme.MenuSilhouetteGap;
@@ -46,7 +46,7 @@ namespace GameStudio
                 Image pic;
                 if (photo != null)
                 {
-                    // Fotoğraf taşırılmaz ve kırpılmaz: oran korunarak kartın içine sığar (4 birim iç boşluk).
+                    // The photo is not overflowed or cropped: it fits inside the card keeping its ratio (4 units inner padding).
                     RectTransform holder = NoirUI.CreateRect("PictureMask", card);
                     NoirUI.Stretch(holder, 4f, 4f, 4f, 4f);
                     pic = NoirUI.CreateImage("Picture", holder, Color.white, photo);
@@ -63,7 +63,7 @@ namespace GameStudio
                 NoirUI.Stretch(frame.rectTransform);
             }
 
-            // Düğmeler
+            // Buttons
             float y = 322f + cardH + 36f;
             float w = UITheme.MenuButtonWidth;
             float h = UITheme.MenuButtonHeight;
@@ -80,7 +80,7 @@ namespace GameStudio
 
             UIKit.CreateLangButton(screen, loc, new Vector2(UITheme.EdgeMargin, UITheme.EdgeMargin));
 
-            TextMeshProUGUI footer = NoirUI.CreateText("Footer", screen, "", 28f, NoirArt.Text, TextAlignmentOptions.Center); // projeksiyonda okunsun: büyük ve Eren'in normal yazı rengi
+            TextMeshProUGUI footer = NoirUI.CreateText("Footer", screen, "", 28f, NoirArt.Text, TextAlignmentOptions.Center); // readable on a projector: large and in Eren's normal text color
             loc.Bind(footer, "menu_footer");
             UIKit.BottomStrip(footer.rectTransform, 24f, 44f, 100f);
         }

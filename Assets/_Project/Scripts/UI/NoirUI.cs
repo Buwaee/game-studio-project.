@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// UIManager'ın kullandığı küçük uGUI + TextMeshPro fabrikası: dikdörtgen, görsel, yazı, düğme,
-// kaydırma alanı ve yazı kutusu kodla kurulur. Oyun mantığı burada yok; yalnız görünüm.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Small uGUI + TextMeshPro factory used by UIManager: rect, image, text, button,
+// scroll area and input box are built from code. No game logic here; only appearance.
 
 using System;
 using TMPro;
@@ -15,19 +15,19 @@ namespace GameStudio
 
     internal static class NoirUI
     {
-        // Bütün yazılar bu fontla kurulur (UIManager başlarken TMP_Settings'ten atar).
+        // All text is built with this font (UIManager assigns it from TMP_Settings on start).
         public static TMP_FontAsset Font;
 
         public static RectTransform CreateRect(string name, Transform parent)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
-            go.layer = 5; // UI katmanı
+            go.layer = 5; // UI layer
             RectTransform rt = (RectTransform)go.transform;
             rt.SetParent(parent, false);
             return rt;
         }
 
-        // Ebeveyni kenar boşluklarıyla doldurur (sol, alt, sağ, üst).
+        // Fills the parent with margins (left, bottom, right, top).
         public static void Stretch(RectTransform rt, float left = 0f, float bottom = 0f, float right = 0f, float top = 0f)
         {
             rt.anchorMin = Vector2.zero;
@@ -37,7 +37,7 @@ namespace GameStudio
             rt.offsetMax = new Vector2(-right, -top);
         }
 
-        // Çapa + konum + boyut tek satırda.
+        // Anchor + position + size in one line.
         public static void Place(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 size)
         {
             rt.anchorMin = anchorMin;
@@ -58,7 +58,7 @@ namespace GameStudio
             return img;
         }
 
-        // Yarı saydam koyu panel + ince kehribar çerçeve. Çerçeve düzen gruplarından muaf.
+        // Semi-transparent dark panel + thin amber frame. The frame is exempt from layout groups.
         public static Image CreatePanel(string name, Transform parent, Color fill, Color frameColor)
         {
             Image panel = CreateImage(name, parent, fill, NoirArt.Rounded, true, true);
@@ -80,7 +80,7 @@ namespace GameStudio
             RectTransform rt = CreateRect(name, parent);
             TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
             if (Font != null) t.font = Font;
-            t.richText = false; // LLM ve oyuncu metni etiket olarak yorumlanmasın
+            t.richText = false; // LLM and player text must not be read as tags
             t.text = text ?? "";
             t.fontSize = size;
             t.color = color;
@@ -93,34 +93,34 @@ namespace GameStudio
             return t;
         }
 
-        // Büyük harfli, geniş aralıklı başlık (daktilo hissi).
+        // Uppercase, widely spaced heading (typewriter feel).
         public static TextMeshProUGUI CreateHeading(string name, Transform parent, string text, float size, Color color,
             float spacing, TextAlignmentOptions align = TextAlignmentOptions.TopLeft, bool bold = true)
         {
             FontStyles style = bold ? FontStyles.Bold : FontStyles.Normal;
             TextMeshProUGUI heading = CreateText(name, parent, "", size, color, align, style, spacing);
-            heading.textPreprocessor = InvariantUpperCase.Instance; // sonradan atanan .text de büyür
+            heading.textPreprocessor = InvariantUpperCase.Instance; // text assigned to .text later is uppercased too
             heading.text = text ?? "";
             return heading;
         }
 
-        // TMP'nin UpperCase stili işletim sisteminin dilini kullanır: Türkçe Windows'ta "i" → "İ" olur.
-        // Başlıklar bu yüzden dilden bağımsız olarak burada büyük harfe çevrilir.
+        // TMP's UpperCase style uses the operating system's language: on Turkish Windows "i" → "İ".
+        // So headings are uppercased here, independently of the language.
         private sealed class InvariantUpperCase : ITextPreprocessor
         {
             public static readonly InvariantUpperCase Instance = new InvariantUpperCase();
 
-            // Başlıklarda geçebilen, içinde "i" olan İngilizce adlar. Yeni şüpheli adında "i" varsa buraya eklenir
-            // (Clara Vane, Marcus Thorne, Evelyn Cross ve Vance'te "i" yok, gerek de yok).
+            // English names containing "i" that may appear in headings. If a new suspect name has an "i", add it here
+            // (Clara Vane, Marcus Thorne, Evelyn Cross and Vance have no "i", so there is no need).
             private static readonly string[] EnglishNames = { "Artie", "Miller", "Silver", "Orchid" };
 
             public string PreprocessText(string text)
             {
                 if (text == null) return "";
-                // Türkçede küçük i → İ ve ı → I olmalı (ŞÜPHELİ); İngilizcede i → I kalır.
+                // In Turkish lowercase i → İ and ı → I (ŞÜPHELİ); in English i → I stays.
                 if (SuspectText.IsTurkish)
                 {
-                    // İngilizce özel adlar noktasız I ile kalır (ARTIE MILLER); önce onlar büyütülür.
+                    // English proper names keep the dotless I (ARTIE MILLER); they are uppercased first.
                     for (int n = 0; n < EnglishNames.Length; n++)
                     {
                         text = text.Replace(EnglishNames[n], EnglishNames[n].ToUpperInvariant());
@@ -131,8 +131,8 @@ namespace GameStudio
             }
         }
 
-        // Dil değişince büyük harfe çevrilen başlıklar yeniden kurulur. TMP, ham metin aynıysa (ör. ortağın adı)
-        // metni yeniden işlemez; eski dilin büyük harfi (ARTİE) kalırdı. Boşaltıp geri yazmak ön işlemeyi yeniden çalıştırır.
+        // Headings that are uppercased are rebuilt when the language changes. TMP does not reprocess the text if the raw text
+        // is the same (e.g. the partner's name); the old language's uppercase (ARTİE) would remain. Clearing and rewriting it runs the preprocessing again.
         public static void RefreshUpperCase(Transform root)
         {
             if (root == null) return;
@@ -154,7 +154,7 @@ namespace GameStudio
             Button button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
             Navigation nav = button.navigation;
-            nav.mode = Navigation.Mode.None; // ok tuşları/Enter odağı düğmeler arasında gezdirmesin
+            nav.mode = Navigation.Mode.None; // arrow keys/Enter must not move focus between buttons
             button.navigation = nav;
             ApplyButtonColors(button, style, false);
 
@@ -175,7 +175,7 @@ namespace GameStudio
             {
                 button.onClick.AddListener(onClick);
             }
-            // Tıklanan düğme seçili kalmasın (Enter onu yeniden tetiklemesin, renk takılı kalmasın).
+            // The clicked button must not stay selected (Enter must not trigger it again, the color must not stick).
             button.onClick.AddListener(ClearSelection);
             return button;
         }
@@ -223,13 +223,13 @@ namespace GameStudio
             }
         }
 
-        // Dikey kaydırma alanı: maske, içerik (VerticalLayoutGroup + ContentSizeFitter) ve ince kaydırma çubuğu.
+        // Vertical scroll area: mask, content (VerticalLayoutGroup + ContentSizeFitter) and a thin scrollbar.
         public static ScrollRect CreateScroll(string name, Transform parent, float spacing, RectOffset padding, out RectTransform content)
         {
             RectTransform root = CreateRect(name, parent);
             ScrollRect scroll = root.gameObject.AddComponent<ScrollRect>();
 
-            // Fare tekerleği alanın tamamında çalışsın diye saydam ama ışın alan zemin.
+            // Transparent but raycast-receiving backing so the mouse wheel works over the whole area.
             Image hit = root.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
             hit.raycastTarget = true;
@@ -258,7 +258,7 @@ namespace GameStudio
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // İnce dikey kaydırma çubuğu (sağ kenar).
+            // Thin vertical scrollbar (right edge).
             Image track = CreateImage("Scrollbar", root, new Color(1f, 1f, 1f, 0.05f), NoirArt.Rounded, true, true);
             RectTransform trackRt = track.rectTransform;
             trackRt.anchorMin = new Vector2(1f, 0f);
@@ -291,8 +291,8 @@ namespace GameStudio
             return scroll;
         }
 
-        // TMP yazı kutusu. Bileşenler pasif nesnede kurulur, bağlantılar atanınca etkinleştirilir
-        // (TMP_InputField OnEnable'da textComponent'e ihtiyaç duyar).
+        // TMP input box. Components are built on an inactive object and activated once the references are assigned
+        // (TMP_InputField needs textComponent in OnEnable).
         public static TMP_InputField CreateInputField(string name, Transform parent, string placeholderText, float fontSize, bool multiLine, int characterLimit)
         {
             RectTransform root = CreateRect(name, parent);
@@ -368,7 +368,7 @@ namespace GameStudio
             for (int i = parent.childCount - 1; i >= 0; i--)
             {
                 GameObject child = parent.GetChild(i).gameObject;
-                child.SetActive(false); // aynı karede düzen hesabına girmesin
+                child.SetActive(false); // so it does not enter the layout calculation in the same frame
                 UnityEngine.Object.Destroy(child);
             }
         }

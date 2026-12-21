@@ -1,23 +1,23 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Oyunun asıl arayüzü (uGUI + TextMeshPro), tamamen kodla ve çalışma anında kurulur; sahneye ya da
-// prefab'a bir şey dizilmez. Sahnede GameManager varsa kendini oluşturur (RuntimeInitializeOnLoadMethod).
-// Ekranlar: ana menü → dava dosyası → sorgu (ortak paneli, şüpheli paneli, alt çubuk) → sonuç.
-// Menü, nasıl oynanır, duraklatma ve yapımcılar ekranları UIManager.Menus.cs ile UI/Screens klasöründedir.
-// Sözleşme: oyun mantığı burada değil. Arayüz yalnız GameManager olaylarını dinler ve public
-// metotlarını (StartInterrogation, SubmitQuestion, SubmitChoice, SubmitAccusation,
-// SubmitAccusationChoice, RestartGame, SetPaused) çağırır. OnEnable'da abone olur, OnDisable'da bırakır.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// The game's main interface (uGUI + TextMeshPro), built entirely from code at runtime; nothing is laid out in the scene
+// or in a prefab. It creates itself if there is a GameManager in the scene (RuntimeInitializeOnLoadMethod).
+// Screens: main menu → case file → interrogation (partner panel, suspect panel, bottom bar) → result.
+// The menu, how to play, pause and credits screens are in UIManager.Menus.cs and the UI/Screens folder.
+// Contract: no game logic here. The interface only listens to GameManager events and calls its public
+// methods (StartInterrogation, SubmitQuestion, SubmitChoice, SubmitAccusation,
+// SubmitAccusationChoice, RestartGame, SetPaused). It subscribes in OnEnable and unsubscribes in OnDisable.
 //
-// ---- Eren'in arayüzünden (origin/main 41a7dd0) alınanlar ----
-//  * Yerleşim: solda "PARTNER DETECTIVE" ipucu paneli; sağda "INTERROGATION ROOM" (portre, ad, sohbet balonları);
-//    altta yazı kutusu, ASK, ACCUSE ve "LAWYER ETA" sayacı; oyuncu balonu sağda, şüpheli balonu solda.
-//  * Görünüm: bg_interrogation_room.png her ekranın arka planı; renkler onun çizimlerinden (NoirArt) ve
-//    sayaç renkleri onun kodundan (UITheme.TimerNormal / TimerUrgent: normal .92/.88/.78, son 30 sn .88/.22/.20).
-//  * Davranış: ekran sarsıntısı (0,25 sn / 8, UITheme), "Waiting for response..." durumu ve TR/EN dil
-//    düğmesi (LocalizationManager; varsayılan İngilizce). Hazır dava metinleri
-//    SuspectText ile Türkçeye çevrilir; yapay zekânın daha önce yazdığı cevaplar çevrilmez.
-//  * Resimler: üç siluet ana menüde; PNG'lerin 1 piksellik açık kenar çizgisi resim büyütülüp kırpılarak gizlenir.
-// Eren'in UIManager.cs dosyası olduğu gibi kopyalanmadı: sahne bağlantısı bekliyordu, bizim GameManager'a
-// (GameOverReason, kanıt kartları, hazır sorular, ruh hâli) uymuyordu. Bu dosya bizim işlevleri korur.
+// ---- Taken from Eren's interface (origin/main 41a7dd0) ----
+//  * Layout: "PARTNER DETECTIVE" hint panel on the left; "INTERROGATION ROOM" on the right (portrait, name, chat bubbles);
+//    input box, ASK, ACCUSE and the "LAWYER ETA" timer at the bottom; player bubble on the right, suspect bubble on the left.
+//  * Look: bg_interrogation_room.png is the background of every screen; colors come from Eren's drawings (NoirArt) and
+//    timer colors from Eren's code (UITheme.TimerNormal / TimerUrgent: normal .92/.88/.78, last 30 s .88/.22/.20).
+//  * Behavior: screen shake (0.25 s / 8, UITheme), the "Waiting for response..." state and the TR/EN language
+//    button (LocalizationManager; default English). Prepared case texts are
+//    translated to Turkish with SuspectText; answers the AI has already written are not translated.
+//  * Images: three silhouettes on the main menu; the 1 pixel light edge line of the PNGs is hidden by enlarging and cropping the image.
+// Eren's UIManager.cs file was not copied as is: it expected scene wiring and did not fit our GameManager
+// (GameOverReason, evidence cards, prepared questions, mood). This file keeps our functionality.
 
 using System.Collections;
 using System.Collections.Generic;
@@ -31,35 +31,35 @@ namespace GameStudio
 {
     public partial class UIManager : MonoBehaviour
     {
-        // ---- Yerleşim (1920x1080 referans birimleri) ----
+        // ---- Layout (1920x1080 reference units) ----
         private const float Margin = 24f;
         private const float HeaderHeight = 56f;
         private const float BottomBarOnline = 150f;
         private const float BottomBarOffline = 330f;
         private const float PartnerWidth = 430f;
-        private const float PartnerNameHeight = 76f;                 // ortak adı: en çok iki satır
-        private const float PartnerNameShift = PartnerNameHeight - 40f; // eski tek satırlık ada göre aşağı kayma
+        private const float PartnerNameHeight = 76f;                 // partner name: at most two lines
+        private const float PartnerNameShift = PartnerNameHeight - 40f; // downward shift compared with the old single-line name
         private const float Gap = 16f;
-        private const float PortraitWidth = 256f;   // portre sütununun genişliği (en büyük portre)
-        private const float PortraitHeight = 320f;  // en büyük portre yüksekliği (4:5)
+        private const float PortraitWidth = 256f;   // width of the portrait column (largest portrait)
+        private const float PortraitHeight = 320f;  // largest portrait height (4:5)
         private const float PortraitMinHeight = 120f;
         private const float PortraitTop = 28f;
         private const float PortraitInfoGap = 16f;
         private const float InfoBottom = 16f;
-        private const float InfoMinHeight = 230f;   // ad (2 satır) + rol (3 satır) + ruh hâli için garanti alan
+        private const float InfoMinHeight = 230f;   // guaranteed space for name (2 lines) + role (3 lines) + mood
         private const float RoomLabelX = 580f;
         private const float BadgeWidth = 560f;
-        private const float HeaderButtonsWidth = UITheme.LangButtonWidth + 12f + UITheme.PauseHeaderButtonWidth + 12f; // PAUSE + TR/EN + boşluklar
+        private const float HeaderButtonsWidth = UITheme.LangButtonWidth + 12f + UITheme.PauseHeaderButtonWidth + 12f; // PAUSE + TR/EN + gaps
         private const float TimerBlockWidth = 270f;
         private const float BarButtonWidth = 230f;
 
-        // ---- Davranış ----
-        private const float DangerSeconds = UITheme.UrgentSeconds; // Eren: son 30 sn kırmızı
+        // ---- Behavior ----
+        private const float DangerSeconds = UITheme.UrgentSeconds; // Eren: last 30 s red
         private const float FlashPeak = 0.55f;
         private const int MaxChatEntries = 200;
-        private const float CaseFileEnterDelay = 0.4f; // dava dosyası açılır açılmaz Enter yanlışlıkla başlatmasın
+        private const float CaseFileEnterDelay = 0.4f; // so Enter does not start by accident as soon as the case file opens
 
-        // ---- Oyuncuya görünen metinler: LocalizationManager tablosundan (varsayılan İngilizce) ----
+        // ---- Player-visible texts: from the LocalizationManager table (default English) ----
         private const string GameTitle = "TRUTH OR LIES NOIR";
         private static string RulesText { get { return LocalizationManager.Get("ui_rules"); } }
         private static string NoApiText { get { return LocalizationManager.Get("ui_no_api"); } }
@@ -76,7 +76,7 @@ namespace GameStudio
 
         private enum ChatKind { Detective, Suspect, Accusation, System, Error }
 
-        // Dava dosyası görünümü iki yerde kurulur: açılış ekranı ve sorgu sırasında açılan pencere.
+        // The case file view is built in two places: the opening screen and the window opened during the interrogation.
         private class CaseFileView
         {
             public TextMeshProUGUI name;
@@ -92,12 +92,12 @@ namespace GameStudio
         private bool built;
         private bool subscribed;
 
-        // Olaylardan gelen durum
+        // State coming from events
         private GameState state = GameState.CaseFile;
         private float remaining;
         private bool busy;
         private bool offline;
-        private bool accusationPending; // suçlama kabul edildi, karar bekleniyor
+        private bool accusationPending; // accusation accepted, waiting for the verdict
         private bool hasReason;
         private GameOverReason reason;
         private string lastAccusation;
@@ -113,7 +113,7 @@ namespace GameStudio
         private int shownSeconds = -1;
         private int shownDots = -1;
 
-        // ---- Kök ----
+        // ---- Root ----
         private RectTransform shakeRoot;
         private Image flashImage;
         private GameObject caseFileScreen;
@@ -121,7 +121,7 @@ namespace GameStudio
         private GameObject resultScreen;
         private CaseFileView caseFileView;
 
-        // ---- Sorgu ekranı ----
+        // ---- Interrogation screen ----
         private GameObject offlineBadge;
         private RectTransform partnerPanel;
         private RectTransform suspectPanel;
@@ -133,10 +133,10 @@ namespace GameStudio
         private RectTransform hintsContent;
         private TextMeshProUGUI hintsEmpty;
         private readonly List<TextMeshProUGUI> hintTexts = new List<TextMeshProUGUI>();
-        private readonly List<string> hintRaw = new List<string>();          // hintTexts ile aynı sırada, tırnaksız ipucu metni
-        private readonly List<ChatLine> chatLines = new List<ChatLine>();    // dil değişince yeniden çevrilecek sohbet satırları
+        private readonly List<string> hintRaw = new List<string>();          // hint text without quotes, in the same order as hintTexts
+        private readonly List<ChatLine> chatLines = new List<ChatLine>();    // chat lines to be retranslated when the language changes
 
-        // Sohbette gösterilen bir satır: dil değişince hazır metinler yeni dile çevrilir.
+        // A line shown in the chat: prepared texts are translated to the new language when the language changes.
         private class ChatLine
         {
             public ChatKind kind;
@@ -170,7 +170,7 @@ namespace GameStudio
         private readonly List<Button> choiceButtons = new List<Button>();
         private readonly List<string> choiceIds = new List<string>();
 
-        // ---- Pencereler ----
+        // ---- Windows ----
         private GameObject caseOverlay;
         private CaseFileView overlayView;
         private GameObject accuseDialog;
@@ -187,10 +187,10 @@ namespace GameStudio
         private TextMeshProUGUI confirmLabel;
         private Button cancelButton;
 
-        // ---- Sonuç ekranı ----
+        // ---- Result screen ----
         private TextMeshProUGUI resultTitle;
         private TextMeshProUGUI resultSubtitle;
-        private TextMeshProUGUI resultEpilogue; // gövdenin en üstü; boşsa ya da süre bittiyse gizli
+        private TextMeshProUGUI resultEpilogue; // top of the body; hidden if empty or if time ran out
         private TextMeshProUGUI resultLie;
         private TextMeshProUGUI resultCallHeading;
         private TextMeshProUGUI resultCall;
@@ -198,20 +198,20 @@ namespace GameStudio
         private TextMeshProUGUI resultError;
         private ScrollRect resultScroll;
 
-        // Menü ve duraklatma da "pencere" sayılır: açıkken oyun düğmeleri ve yazı kutusu kilitlidir.
+        // Menu and pause also count as a "window": while open, game buttons and the input box are locked.
         private bool AnyDialogOpen
         {
             get { return MenuOpen || (caseOverlay != null && caseOverlay.activeSelf) || (accuseDialog != null && accuseDialog.activeSelf); }
         }
 
         // ================================================================
-        // Kendini başlatma
+        // Self-start
         // ================================================================
 
-        // Uygulama kapanıyor mu (editörde Play'den çıkış dahil)? Kapanırken gelen olaylar yok sayılır.
+        // Is the application quitting (including leaving Play in the editor)? Events arriving while quitting are ignored.
         private static bool appQuitting;
 
-        // Alan yeniden yüklenmesi kapalıyken de her Play'in başında statik durum sıfırlanır.
+        // Static state is reset at the start of every Play, even when domain reload is disabled.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -224,13 +224,13 @@ namespace GameStudio
         {
             appQuitting = true;
 #if UNITY_EDITOR
-            // Editörde kodla üretilen dokular Play'den çıkışta bırakılır (her Play'de birikmesin).
+            // In the editor, textures generated from code are released when leaving Play (so they do not pile up on every Play).
             NoirArt.ReleaseAll();
 #endif
         }
 
-        // Olay işleyicileri yalnız arayüz canlıyken çalışır: uygulama kapanırken, sahne boşaltılırken
-        // ya da arayüz nesneleri yok edilmişse erken dönülür.
+        // Event handlers only run while the interface is alive: they return early if the application is quitting,
+        // the scene is being unloaded, or the interface objects have been destroyed.
         private bool CanHandleEvents()
         {
             if (appQuitting || this == null || !built)
@@ -248,7 +248,7 @@ namespace GameStudio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            // Sonradan yüklenen sahneler için de (çift abonelik olmasın diye önce bırakılır).
+            // Also for scenes loaded later (unsubscribed first to avoid a double subscription).
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
             EnsureInstance();
@@ -286,8 +286,8 @@ namespace GameStudio
             built = true;
         }
 
-        // TMP kaynakları içe aktarılmamışsa TMP_Settings.defaultFontAsset NullReference atar;
-        // önce ayar dosyası yoklanır, yoksa arayüz hiç kurulmaz.
+        // If TMP resources are not imported, TMP_Settings.defaultFontAsset throws NullReference;
+        // the settings file is probed first, otherwise the interface is not built at all.
         private static bool ResolveFont()
         {
             TMP_FontAsset font = null;
@@ -299,8 +299,8 @@ namespace GameStudio
 
             if (font == null)
             {
-                Debug.LogError("[UIManager] TextMeshPro kaynakları bulunamadı (TMP Settings ya da varsayılan font yok). " +
-                    "Editörde Window > TextMeshPro > Import TMP Essential Resources ile içe aktarın. Arayüz kurulmadı.");
+                Debug.LogError("[UIManager] TextMeshPro resources not found (no TMP Settings or default font). " +
+                    "In the editor, import them with Window > TextMeshPro > Import TMP Essential Resources. The interface was not built.");
                 return false;
             }
 
@@ -313,11 +313,11 @@ namespace GameStudio
             EventSystem es = EventSystem.current != null ? EventSystem.current : FindFirstObjectByType<EventSystem>();
             if (es == null)
             {
-                // Proje eski Input Manager kullanıyor (activeInputHandler: 0) → StandaloneInputModule.
+                // The project uses the old Input Manager (activeInputHandler: 0) → StandaloneInputModule.
                 GameObject go = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
                 es = go.GetComponent<EventSystem>();
             }
-            // Gezinme olayları kapalı: Enter/ok tuşları seçili düğmeyi tetiklemesin; yazı kutusu yine çalışır.
+            // Navigation events off: Enter/arrow keys must not trigger the selected button; the input box still works.
             es.sendNavigationEvents = false;
         }
 
@@ -334,7 +334,7 @@ namespace GameStudio
             }
             if (gm == null)
             {
-                Debug.LogError("[UIManager] Sahnede GameManager bulunamadı.");
+                Debug.LogError("[UIManager] GameManager not found in the scene.");
                 return;
             }
 
@@ -345,7 +345,7 @@ namespace GameStudio
         private void OnDisable()
         {
             Unsubscribe();
-            AudioManager.MenuVisible = false; // arayüz kapandı: menü müziği de susar
+            AudioManager.MenuVisible = false; // interface closed: menu music goes silent too
             if (shakeRoutine != null)
             {
                 StopCoroutine(shakeRoutine);
@@ -408,20 +408,20 @@ namespace GameStudio
             subscribed = false;
         }
 
-        // Abone olunca güncel durumu GameManager'dan oku (GameManager.Start önce ya da sonra çalışmış olabilir).
+        // When subscribing, read the current state from GameManager (GameManager.Start may have run before or after).
         private void SyncFromGame()
         {
             busy = gm.IsBusy;
             remaining = gm.RemainingSeconds;
             ApplyOffline(gm.IsOffline);
-            ApplyMood(gm.CurrentMood, false); // ilk okumada sarsıntı yok
+            ApplyMood(gm.CurrentMood, false); // no shake on the first read
             RebuildChoices(gm.CurrentChoices);
             UpdateTimerText(true);
             ShowState(gm.CurrentState);
         }
 
         // ================================================================
-        // Olay işleyicileri
+        // Event handlers
         // ================================================================
 
         private void OnStateChanged(GameState newState)
@@ -440,7 +440,7 @@ namespace GameStudio
         private void OnPlayerMessage(string text)
         {
             if (!CanHandleEvents()) return;
-            // Soru gerçekten gönderildi; kutu ancak şimdi temizlenir (reddedilen soru kaybolmasın).
+            // The question was really sent; the box is cleared only now (a rejected question must not be lost).
             if (questionInput != null)
             {
                 questionInput.SetTextWithoutNotify("");
@@ -489,8 +489,8 @@ namespace GameStudio
             AddChat(ChatKind.Error, message);
             if (state == GameState.Interrogating)
             {
-                // Sorgu sürerken gelen hata, son suçlamanın karara bağlanmadığı anlamına gelir
-                // (ör. hakem cevap vermedi). Sonuç ekranında "Your call" olarak gösterilmesin.
+                // An error arriving during the interrogation means the last accusation was not decided
+                // (e.g. the judge did not answer). It must not be shown as "Your call" on the result screen.
                 lastAccusation = null;
             }
             if (accuseDialog != null && accuseDialog.activeSelf)
@@ -499,7 +499,7 @@ namespace GameStudio
             }
             if (state != GameState.Interrogating)
             {
-                // Dava dosyası / sonuç ekranında sohbet görünmez; hata ekranda da gösterilir.
+                // The chat is not visible on the case file / result screen; the error is shown on screen too.
                 screenError = message;
                 RefreshScreenErrors();
             }
@@ -518,7 +518,7 @@ namespace GameStudio
             hasReason = true;
             reason = why;
             FillResult();
-            if (!won && isActiveAndEnabled) StartShake(); // Eren: kayıpta ekran sarsılır
+            if (!won && isActiveAndEnabled) StartShake(); // Eren: the screen shakes on a loss
         }
 
         private void OnOfflineChanged(bool value)
@@ -540,7 +540,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Ekran geçişleri
+        // Screen transitions
         // ================================================================
 
         private void ShowState(GameState newState)
@@ -578,7 +578,7 @@ namespace GameStudio
             RefreshLocks();
         }
 
-        // Yeni tur: sohbet, ipuçları, giriş ve açık pencereler temizlenir.
+        // New round: chat, hints, input and open windows are cleared.
         private void ResetRoundView()
         {
             CloseAllDialogs();
@@ -611,7 +611,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Kilitler ve odak
+        // Locks and focus
         // ================================================================
 
         private bool CanActInMain()
@@ -639,11 +639,11 @@ namespace GameStudio
             if (pauseButton != null) pauseButton.interactable = interrogating && !AnyDialogOpen;
 
             typingText.gameObject.SetActive(interrogating && busy && !accusationPending);
-            shownDots = -1; // göstergeler bir sonraki karede hemen yazılsın
+            shownDots = -1; // so the indicators are written right away on the next frame
             RefreshAccuseDialog();
         }
 
-        // Suçlama için yeterli soru henüz cevaplanmadı mı? (Kural ve sayı GameManager'da.)
+        // Have not enough questions been answered yet to accuse? (The rule and the number are in GameManager.)
         private bool AccusationLocked
         {
             get { return gm != null && gm.QuestionsUntilAccusation > 0; }
@@ -656,7 +656,7 @@ namespace GameStudio
                 : LocalizationManager.Get("btn_accuse");
         }
 
-        // Kilitliyken kalan soru sayısı yazılır ve yazı soluklaşır; açılınca eski hâline döner.
+        // While locked, the remaining question count is shown and the text fades; when unlocked it returns to normal.
         private void RefreshAccuseButtonLabel()
         {
             if (accuseButtonLabel == null) return;
@@ -668,7 +668,7 @@ namespace GameStudio
         {
             if (offline || !CanActInMain() || !questionInput.gameObject.activeInHierarchy)
             {
-                // Sorgu dışında ya da çevrim dışında odak isteği düşer; meşgulken/pencere açıkken bekler.
+                // The focus request is dropped outside the interrogation or in offline mode; it waits while busy/a window is open.
                 if (offline || state != GameState.Interrogating) pendingFocus = false;
                 return;
             }
@@ -691,7 +691,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Düğme ve klavye işlemleri
+        // Button and keyboard actions
         // ================================================================
 
         private void OnBeginClicked()
@@ -704,8 +704,8 @@ namespace GameStudio
 
         private void OnQuestionSubmitted(string text)
         {
-            pendingFocus = true; // Enter yazı kutusunu kapatır; bir sonraki karede yeniden odaklanır
-            if (Time.frameCount == lastSubmitFrame) return; // aynı Enter iki kez gelmesin
+            pendingFocus = true; // Enter closes the input box; it is focused again on the next frame
+            if (Time.frameCount == lastSubmitFrame) return; // so the same Enter does not arrive twice
             if (offline || !CanActInMain() || string.IsNullOrWhiteSpace(text)) return;
 
             lastSubmitFrame = Time.frameCount;
@@ -779,7 +779,7 @@ namespace GameStudio
                 return;
             }
 
-            // 1–9: çevrim dışında ilk dokuz hazır soru (pencere açıkken ya da yazı kutusu odaktayken değil).
+            // 1–9: the first nine prepared questions in offline mode (not while a window is open or the input box is focused).
             if (offline && CanActInMain() && !AnyInputFocused())
             {
                 for (int i = 0; i < 9 && i < choiceIds.Count; i++)
@@ -802,7 +802,7 @@ namespace GameStudio
         {
             if (!built) return;
 
-            // Şüpheli paneli yüksekliği değiştiyse (çözünürlük, çevrim dışı alt çubuk) portreyi yeniden ölçekle.
+            // If the suspect panel height changed (resolution, offline bottom bar), rescale the portrait.
             if (suspectPanel != null && suspectPanel.gameObject.activeInHierarchy)
             {
                 float panelHeight = suspectPanel.rect.height;
@@ -812,8 +812,8 @@ namespace GameStudio
                 }
             }
 
-            // Yeni mesajdan sonra iki kare boyunca en alta kaydır (düzen bir kare gecikebilir).
-            // Tüm tuvalleri değil yalnızca değişen içeriğin düzenini yenile.
+            // Scroll to the bottom for two frames after a new message (layout may lag by one frame).
+            // Refresh the layout of the changed content only, not of all canvases.
             if (chatScrollFrames > 0)
             {
                 chatScrollFrames--;
@@ -829,7 +829,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Sayaç, ruh hâli, sarsıntı
+        // Timer, mood, shake
         // ================================================================
 
         private void UpdateTimerText(bool force)
@@ -850,7 +850,7 @@ namespace GameStudio
             bool danger = state == GameState.Interrogating && remaining <= DangerSeconds;
             if (danger)
             {
-                // Nabız: renk ve boyut unscaled zamanla atar.
+                // Pulse: color and size throb using unscaled time.
                 float p = Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.PI * 1.5f));
                 timerText.color = Color.Lerp(UITheme.TimerUrgent, NoirArt.DangerSoft, p * 0.6f);
                 timerText.rectTransform.localScale = Vector3.one * (1f + 0.08f * p);
@@ -864,7 +864,7 @@ namespace GameStudio
 
         private void AnimateIndicators()
         {
-            // Metin yalnız nokta sayısı değişince yenilenir (her karede yeni string üretilmesin).
+            // Text is refreshed only when the dot count changes (no new string every frame).
             int dots = (int)(Time.unscaledTime * 3f) % 4;
             if (dots == shownDots)
             {
@@ -875,7 +875,7 @@ namespace GameStudio
 
             if (typingText.gameObject.activeSelf)
             {
-                // Eren'in "Waiting for response..." durumu (anahtar: status_thinking); noktalar canlı.
+                // Eren's "Waiting for response..." state (key: status_thinking); the dots are animated.
                 typingText.text = LocalizationManager.Get("status_thinking").TrimEnd('.') + dotText;
             }
 
@@ -933,11 +933,11 @@ namespace GameStudio
             shakeRoutine = StartCoroutine(Shake());
         }
 
-        // Canvas değil, altındaki kök titretilir (arka plan sabit kalır).
+        // Not the Canvas but the root under it is shaken (the background stays still).
         private IEnumerator Shake()
         {
             float t = 0f;
-            // Eren'in değerleri: 0,25 sn, 8 birim (UITheme).
+            // Eren's values: 0.25 s, 8 units (UITheme).
             while (t < UITheme.ShakeDuration)
             {
                 t += Time.unscaledDeltaTime;
@@ -950,7 +950,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Çevrim içi / dışı, hazır sorular
+        // Online / offline, prepared questions
         // ================================================================
 
         private void ApplyOffline(bool value)
@@ -969,7 +969,7 @@ namespace GameStudio
                 pendingFocus = false;
             }
 
-            // Pencere açıkken mod değiştiyse suçlama yolunu yeniden kur.
+            // If the mode changed while the window is open, rebuild the accusation path.
             if (changed && accuseDialog.activeSelf)
             {
                 ConfigureAccuseDialog();
@@ -988,13 +988,13 @@ namespace GameStudio
             partnerPanel.offsetMax = new Vector2(Margin + PartnerWidth, -panelsTop);
             suspectPanel.offsetMin = new Vector2(Margin + PartnerWidth + Gap, panelsBottom);
             suspectPanel.offsetMax = new Vector2(-Margin, -panelsTop);
-            LayoutPortrait(suspectPanel.rect.height); // tuval boyutu henüz yoksa LateUpdate düzeltir
+            LayoutPortrait(suspectPanel.rect.height); // if the canvas size is not there yet, LateUpdate fixes it
             chatScrollFrames = 2;
             hintScrollFrames = 2;
         }
 
-        // Portre, ad/rol/ruh hâli sütununa en az InfoMinHeight bırakacak şekilde küçülür (4:5 oran korunur),
-        // sütun içinde yatayda ortalanır; büyük panelde en fazla PortraitWidth x PortraitHeight olur.
+        // The portrait shrinks so that at least InfoMinHeight is left for the name/role/mood column (4:5 ratio kept),
+        // and is centered horizontally in the column; in a large panel it is at most PortraitWidth x PortraitHeight.
         private void LayoutPortrait(float panelHeight)
         {
             if (portraitBox == null || infoColumn == null) return;
@@ -1011,7 +1011,7 @@ namespace GameStudio
 
         private void RebuildChoices(IReadOnlyList<OfflineQuestion> choices)
         {
-            if (choicesContent == null || choicesScroll == null || noChoices == null) return; // sahne kapanıyor
+            if (choicesContent == null || choicesScroll == null || noChoices == null) return; // the scene is closing
             NoirUI.DestroyChildren(choicesContent);
             choiceButtons.Clear();
             choiceIds.Clear();
@@ -1038,7 +1038,7 @@ namespace GameStudio
             RefreshLocks();
         }
 
-        // Düğmenin yüksekliği etiketin sarılmış metnine göre büyüsün.
+        // Let the button height grow with the wrapped text of the label.
         private static void MakeAutoHeight(GameObject buttonGo, TextMeshProUGUI label, float minHeight)
         {
             VerticalLayoutGroup v = buttonGo.AddComponent<VerticalLayoutGroup>();
@@ -1053,7 +1053,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Sohbet ve ipuçları
+        // Chat and hints
         // ================================================================
 
         private string SuspectDisplayName()
@@ -1076,7 +1076,7 @@ namespace GameStudio
 
             if (kind == ChatKind.System || kind == ChatKind.Error)
             {
-                // Sistem / Notice / hata: ortada, küçük, italik.
+                // System / Notice / error: centered, small, italic.
                 h.childAlignment = TextAnchor.UpperCenter;
                 h.padding = new RectOffset(60, 60, 4, 4);
                 Color c = kind == ChatKind.Error ? NoirArt.DangerSoft : NoirArt.TextDim;
@@ -1085,7 +1085,7 @@ namespace GameStudio
             }
             else
             {
-                // Dedektif sağda (kehribar), şüpheli solda (açık renk). Balon metne göre daralır.
+                // Detective on the right (amber), suspect on the left (light). The bubble narrows to fit the text.
                 bool detective = kind != ChatKind.Suspect;
                 h.childAlignment = detective ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
                 h.padding = detective ? new RectOffset(160, 0, 0, 0) : new RectOffset(0, 160, 0, 0);
@@ -1111,7 +1111,7 @@ namespace GameStudio
                 chatLines.Add(new ChatLine { kind = kind, speaker = speakerText, body = bodyText, text = text });
             }
 
-            // Çok eski satırları at (bellek ve düzen maliyeti sınırlı kalsın).
+            // Drop very old lines (keeps memory and layout cost bounded).
             while (chatContent.childCount > MaxChatEntries)
             {
                 GameObject oldest = chatContent.GetChild(0).gameObject;
@@ -1122,8 +1122,8 @@ namespace GameStudio
             chatScrollFrames = 2;
         }
 
-        // prepared: çevrim içi turda ortak çağrısı düşünce verilen hazır not. Yalnız ekranda küçük etiketle ayrılır;
-        // etiket sohbet kaydına ve yapay zekâ istemlerine girmez (onlar GameManager/PromptManager'da).
+        // prepared: the ready-made note given when the partner call fails in an online round. It is only marked with a small label on screen;
+        // the label does not go into the chat record or the AI prompts (those are in GameManager/PromptManager).
         private void AddHint(string text, bool prepared = false)
         {
             if (!built || hintsContent == null || hintsEmpty == null || string.IsNullOrWhiteSpace(text)) return;
@@ -1133,7 +1133,7 @@ namespace GameStudio
             {
                 if (hintTexts[i] != null)
                 {
-                    hintTexts[i].color = NoirArt.TextFaint; // eskiler soluk
+                    hintTexts[i].color = NoirArt.TextFaint; // older ones faded
                 }
             }
 
@@ -1150,7 +1150,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Dava dosyası, şüpheli başlığı, sonuç
+        // Case file, suspect header, result
         // ================================================================
 
         private void FillCaseFile(CaseFileView view, bool isScreen)
@@ -1183,7 +1183,7 @@ namespace GameStudio
             UpdateCaseFileStatus(view, isScreen);
         }
 
-        // Açılış ekranında: hata varsa kırmızı hata, yoksa anahtarsız oyun notu.
+        // On the opening screen: red error if there is one, otherwise the keyless game note.
         private void UpdateCaseFileStatus(CaseFileView view, bool isScreen)
         {
             if (view == null || view.status == null) return;
@@ -1202,7 +1202,7 @@ namespace GameStudio
             }
             else if (gm != null && !gm.IsApiValid)
             {
-                // Anahtarsız tur ancak şüphelinin sorulabilir kök hazır sorusu varsa çevrim dışı oynanır.
+                // A keyless round is played offline only if the suspect has an askable root prepared question.
                 if (gm.HasPreparedQuestions)
                 {
                     view.status.text = NoApiText;
@@ -1239,7 +1239,7 @@ namespace GameStudio
             }
 
             PartnerProfile p = gm != null ? gm.Partner : null;
-            // Eren'in paneli: üstte "PARTNER DETECTIVE"; ortağın adı alt satırda.
+            // Eren's panel: "PARTNER DETECTIVE" at the top; the partner's name on the line below.
             partnerTitle.text = LocalizationManager.Get("panel_partner_title");
             partnerSub.text = p != null && !string.IsNullOrWhiteSpace(p.displayName) ? p.displayName.Trim() : LocalizationManager.Get("ui_notes_wall");
         }
@@ -1251,7 +1251,7 @@ namespace GameStudio
             GameOverReason why = reason;
             if (!hasReason)
             {
-                // Geç abone olunduysa ya da GameOver henüz gelmediyse sebebi durumdan çıkar.
+                // If subscribed late or GameOver has not arrived yet, derive the reason from the state.
                 why = state == GameState.Won ? GameOverReason.CorrectAccusation
                     : remaining <= 0.01f ? GameOverReason.LawyerArrived
                     : GameOverReason.WrongAccusation;
@@ -1259,7 +1259,7 @@ namespace GameStudio
 
             SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
 
-            // Kapanış metni: doğru suçlamada winEpilogue, yanlışta loseEpilogue; süre bittiyse ya da metin boşsa gizli.
+            // Closing text: winEpilogue on a correct accusation, loseEpilogue on a wrong one; hidden if time ran out or the text is empty.
             string epilogue = "";
             if (s != null)
             {
@@ -1273,7 +1273,7 @@ namespace GameStudio
             switch (why)
             {
                 case GameOverReason.CorrectAccusation:
-                    // Clara ve Marcus katil değil: yalnız katil yakalanınca "CASE CLOSED", yoksa yalan çökmüştür.
+                    // Clara and Marcus are not killers: "CASE CLOSED" only when the killer is caught, otherwise the lie has collapsed.
                     resultTitle.text = LocalizationManager.Get(s != null && s.isKiller ? "ui_result_closed" : "ui_result_exposed");
                     resultTitle.color = NoirArt.Amber;
                     resultSubtitle.text = LocalizationManager.Get("ui_result_sub_win");
@@ -1295,7 +1295,7 @@ namespace GameStudio
                 ? lie.Trim()
                 : LocalizationManager.Get("ui_not_on_file");
 
-            // Avukat geldiyse karara bağlanmış bir suçlama yoktur; "Your call" hiç gösterilmez.
+            // If the lawyer arrived there is no decided accusation; "Your call" is never shown.
             bool hasCall = why != GameOverReason.LawyerArrived && !string.IsNullOrWhiteSpace(lastAccusation);
             resultCallHeading.gameObject.SetActive(hasCall);
             resultCall.gameObject.SetActive(hasCall);
@@ -1305,7 +1305,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Pencereler
+        // Windows
         // ================================================================
 
         private void OpenCaseOverlay()
@@ -1344,7 +1344,7 @@ namespace GameStudio
         private void CloseAccuseDialog()
         {
             if (!accuseDialog.activeSelf) return;
-            if (accusationPending && busy) return; // karar beklenirken kapatılamaz
+            if (accusationPending && busy) return; // cannot be closed while waiting for the verdict
 
             if (accuseInput.isFocused) accuseInput.DeactivateInputField();
             accuseDialog.SetActive(false);
@@ -1364,7 +1364,7 @@ namespace GameStudio
             dialogError = null;
         }
 
-        // Çevrim dışı ve seçenek varsa tek seçimli liste; yoksa yazılı suçlama.
+        // Single-choice list if offline and there are options; otherwise a written accusation.
         private void ConfigureAccuseDialog()
         {
             if (accuseOptionsContent == null || accuseInput == null) return;
@@ -1455,7 +1455,7 @@ namespace GameStudio
             if (gm == null || state != GameState.Interrogating || busy) return;
 
             dialogError = null;
-            // Çağrıdan sonra arayüz durumu yazılmaz: oyun bu çağrının içinde bitmiş olabilir.
+            // No interface state is written after the call: the game may have ended inside this call.
             if (usesOptions)
             {
                 if (selectedOption < 0) return;
@@ -1478,7 +1478,7 @@ namespace GameStudio
         }
 
         // ================================================================
-        // Kurulum
+        // Setup
         // ================================================================
 
         private void BuildUI()
@@ -1486,7 +1486,7 @@ namespace GameStudio
             GameObject canvasGo = new GameObject("NoirCanvas", typeof(RectTransform));
             canvasGo.layer = 5;
             canvasGo.transform.SetParent(transform, false);
-            canvasGo.SetActive(false); // bütün parçalar bağlanınca etkinleşir
+            canvasGo.SetActive(false); // activated once all the parts are wired
 
             Canvas canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1511,7 +1511,7 @@ namespace GameStudio
             caseOverlay = BuildCaseOverlay(shakeRoot);
             accuseDialog = BuildAccuseDialog(shakeRoot);
 
-            BuildMenus(root); // ana menü, duraklatma, nasıl oynanır, yapımcılar (UIManager.Menus.cs)
+            BuildMenus(root); // main menu, pause, how to play, credits (UIManager.Menus.cs)
 
             flashImage = NoirUI.CreateImage("RedFlash", root, new Color(1f, 0f, 0f, 0f), NoirArt.EdgeGlow);
             NoirUI.Stretch(flashImage.rectTransform);
@@ -1527,12 +1527,12 @@ namespace GameStudio
             ApplyMood(SuspectMood.Calm, false);
             UpdateCharCounter();
 
-            ShowMenu(MenuKind.Main); // oyun açılışta ana menüyle başlar
+            ShowMenu(MenuKind.Main); // the game opens with the main menu
 
             canvasGo.SetActive(true);
         }
 
-        // Üstten y biriminde, verilen yükseklikte, iki yandan boşluklu yatay şerit.
+        // A horizontal strip at y units from the top, of the given height, with gaps on both sides.
         private static void TopStrip(RectTransform rt, float y, float height, float side)
         {
             rt.anchorMin = new Vector2(0f, 1f);
@@ -1558,15 +1558,15 @@ namespace GameStudio
             return blocker;
         }
 
-        // ---- Dava dosyası (açılış ekranı ya da sorgu içi pencere) ----
+        // ---- Case file (opening screen or in-interrogation window) ----
         private CaseFileView BuildCaseFileView(Transform parent, bool isScreen)
         {
             CaseFileView view = new CaseFileView();
-            // Sorgu içi pencere opak: arkadaki sohbet ve düğmeler okunmasın.
+            // The in-interrogation window is opaque: the chat and buttons behind must not be readable.
             Image panel = NoirUI.CreatePanel("CaseFilePanel", parent,
                 isScreen ? NoirArt.PanelFill : NoirArt.PanelFillSolid, NoirArt.AmberFrame);
             RectTransform panelRt = panel.rectTransform;
-            // Boyut, en uzun dosyanın (beş kanıt) 16:9 ekranda kaydırmadan sığmasına göre seçildi.
+            // The size was chosen so that the longest file (five evidence items) fits on a 16:9 screen without scrolling.
             panelRt.anchorMin = new Vector2(0.5f, 0.03f);
             panelRt.anchorMax = new Vector2(0.5f, 0.97f);
             panelRt.pivot = new Vector2(0.5f, 0.5f);
@@ -1631,7 +1631,7 @@ namespace GameStudio
             }
             else
             {
-                // Sorgu içi pencere: sayaç durmaz, oyuncuya hatırlatılır.
+                // In-interrogation window: the timer does not stop, the player is reminded.
                 view.status = NoirUI.CreateText("ClockNote", panelRt, ClockRunningText, 22f, NoirArt.DangerSoft, TextAlignmentOptions.Center, FontStyles.Italic);
                 BottomStrip(view.status.rectTransform, 104f, 32f, 80f);
 
@@ -1671,13 +1671,13 @@ namespace GameStudio
             return overlay.gameObject;
         }
 
-        // ---- Sorgu ekranı ----
+        // ---- Interrogation screen ----
         private GameObject BuildInterrogationScreen(Transform parent)
         {
             RectTransform screen = NoirUI.CreateRect("InterrogationScreen", parent);
             NoirUI.Stretch(screen);
 
-            // Üst şerit: oyun adı ve çevrim dışı rozeti
+            // Top strip: game name and offline badge
             TextMeshProUGUI title = NoirUI.CreateHeading("Title", screen, GameTitle, 26f, NoirArt.Amber, 14f, TextAlignmentOptions.MidlineLeft);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             NoirUI.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -1686,8 +1686,8 @@ namespace GameStudio
             loc.Bind(room, "panel_suspect_title"); // Eren: "INTERROGATION ROOM"
             room.textWrappingMode = TextWrappingModes.NoWrap;
             room.overflowMode = TextOverflowModes.Truncate;
-            // "Interrogation room" başlığı ile rozetin arasını doldurur; rozetin sol kenarından Gap kadar önce biter,
-            // böylece dar ekranda (4:3) üst üste binmez, sığmazsa üç noktayla kısalır.
+            // Fills the space between the "Interrogation room" heading and the badge; ends Gap before the badge's left edge,
+            // so on a narrow screen (4:3) they do not overlap, and it is cut with an ellipsis if it does not fit.
             RectTransform roomRt = room.rectTransform;
             roomRt.anchorMin = new Vector2(0f, 1f);
             roomRt.anchorMax = new Vector2(1f, 1f);
@@ -1702,13 +1702,13 @@ namespace GameStudio
             TextMeshProUGUI badgeText = NoirUI.CreateHeading("Text", badge.transform, "", 22f, NoirArt.DangerSoft, 6f, TextAlignmentOptions.Center);
             loc.Bind(badgeText, "ui_offline_badge");
             badgeText.textWrappingMode = TextWrappingModes.NoWrap;
-            badgeText.enableAutoSizing = true; // rozet daraldı; metin sığmazsa 20'ye kadar küçülür
+            badgeText.enableAutoSizing = true; // the badge got narrower; if the text does not fit it shrinks down to 20
             badgeText.fontSizeMin = 20f;
             badgeText.fontSizeMax = 22f;
             NoirUI.Stretch(badgeText.rectTransform, 10f, 4f, 10f, 4f);
             offlineBadge = badge.gameObject;
 
-            // Sağ üst: PAUSE ve TR/EN düğmeleri (Esc de duraklatır)
+            // Top right: PAUSE and TR/EN buttons (Esc also pauses)
             TextMeshProUGUI pauseLabel;
             pauseButton = UIKit.CreateButton(screen, loc, "PauseButton", "menu_pause", 22f, NoirButtonStyle.Secondary, UIKit.WithClick(OpenPause), out pauseLabel);
             NoirUI.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
@@ -1730,8 +1730,8 @@ namespace GameStudio
             partnerPanel.pivot = new Vector2(0f, 0.5f);
 
             partnerTitle = NoirUI.CreateHeading("PartnerName", partnerPanel, LocalizationManager.Get("panel_partner_title"), 30f, NoirArt.Amber, 8f);
-            // Ortak adı (ör. Det. Arthur "Artie" Miller) uzun: en fazla iki satıra sarılır, sığmazsa 20 puntoya kadar küçülür.
-            // (Yazı tipinde üç nokta karakteri yok; eski NoWrap + Ellipsis adı düz kesiyordu.)
+            // The partner name (e.g. Det. Arthur "Artie" Miller) is long: it wraps to at most two lines, shrinking down to 20 pt if it does not fit.
+            // (The font has no ellipsis character; the old NoWrap + Ellipsis just cut the name off.)
             partnerTitle.textWrappingMode = TextWrappingModes.Normal;
             partnerTitle.overflowMode = TextOverflowModes.Truncate;
             partnerTitle.enableAutoSizing = true;
@@ -1739,7 +1739,7 @@ namespace GameStudio
             partnerTitle.fontSizeMax = 30f;
             TopStrip(partnerTitle.rectTransform, 22f, PartnerNameHeight, 24f);
 
-            // Altındaki her şey iki satırlık ad yüksekliği kadar (PartnerNameShift) aşağıdadır.
+            // Everything below it is shifted down by the height of a two-line name (PartnerNameShift).
             TextMeshProUGUI sub = NoirUI.CreateHeading("Sub", partnerPanel, LocalizationManager.Get("ui_notes_wall"), 20f, NoirArt.TextDim, 4f, TextAlignmentOptions.TopLeft, false);
             sub.textWrappingMode = TextWrappingModes.NoWrap;
             sub.enableAutoSizing = true;
@@ -1767,19 +1767,19 @@ namespace GameStudio
             suspectPanel.anchorMax = Vector2.one;
             suspectPanel.pivot = new Vector2(0.5f, 0.5f);
 
-            // Portre: koyu zemin + resim + ruh hâline göre renk değiştiren çerçeve
+            // Portrait: dark backing + image + frame that changes color with the mood
             portraitBox = NoirUI.CreateRect("Portrait", suspectPanel);
             NoirUI.Place(portraitBox, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(28f, -PortraitTop), new Vector2(PortraitWidth, PortraitHeight));
             Image backing = NoirUI.CreateImage("Backing", portraitBox, NoirArt.Ink);
             NoirUI.Stretch(backing.rectTransform);
-            // Eren'in resimlerindeki 1 piksellik açık kenar çizgisi, taşan ve maskelenen resimle gizlenir.
+            // The 1 pixel light edge line in Eren's images is hidden by the overflowing, masked image.
             portraitImage = UIKit.CreatePicture(portraitBox, "Picture", NoirArt.Silhouette, 6f);
             portraitFrame = NoirUI.CreateImage("Frame", portraitBox, NoirArt.FrameNeutral, NoirArt.Frame, true);
-            portraitFrame.pixelsPerUnitMultiplier = 0.5f; // daha kalın çizgi
+            portraitFrame.pixelsPerUnitMultiplier = 0.5f; // thicker line
             NoirUI.Stretch(portraitFrame.rectTransform);
 
-            // Portre altı: ad, rol, ruh hâli (alt alta akar)
+            // Below the portrait: name, role, mood (stacked)
             RectTransform info = NoirUI.CreateRect("Info", suspectPanel);
             infoColumn = info;
             info.anchorMin = new Vector2(0f, 0f);
@@ -1801,15 +1801,15 @@ namespace GameStudio
             loc.Bind(moodLabel, "ui_demeanor");
             moodText = NoirUI.CreateHeading("Mood", info, "CALM", 30f, NoirArt.TextDim, 10f);
 
-            // Sohbet alanı
+            // Chat area
             float chatLeft = 28f + PortraitWidth + 28f;
             Image chatBg = NoirUI.CreateImage("ChatBackground", suspectPanel, new Color(0f, 0f, 0f, 0.28f), NoirArt.Rounded, true);
             NoirUI.Stretch(chatBg.rectTransform, chatLeft, 62f, 24f, 24f);
             chatScroll = NoirUI.CreateScroll("Chat", chatBg.transform, 14f, new RectOffset(14, 14, 14, 14), out chatContent);
             NoirUI.Stretch((RectTransform)chatScroll.transform, 4f, 4f, 6f, 4f);
 
-            // "Yazıyor" göstergesi (yalnız şüphelinin cevabı beklenirken)
-            typingText = NoirUI.CreateText("Typing", suspectPanel, "", 28f, NoirArt.Text, TextAlignmentOptions.MidlineLeft, FontStyles.Italic); // projeksiyonda okunsun
+            // "Typing" indicator (only while waiting for the suspect's answer)
+            typingText = NoirUI.CreateText("Typing", suspectPanel, "", 28f, NoirArt.Text, TextAlignmentOptions.MidlineLeft, FontStyles.Italic); // must be readable on a projector
             RectTransform trt = typingText.rectTransform;
             trt.anchorMin = new Vector2(0f, 0f);
             trt.anchorMax = new Vector2(1f, 0f);
@@ -1828,7 +1828,7 @@ namespace GameStudio
             bottomBar.anchorMax = new Vector2(1f, 0f);
             bottomBar.pivot = new Vector2(0.5f, 0f);
 
-            // Sol: avukat sayacı
+            // Left: lawyer timer
             TextMeshProUGUI timerLabel = NoirUI.CreateHeading("TimerLabel", bottomBar, "", 22f, NoirArt.TextDim, 8f, TextAlignmentOptions.BottomLeft);
             timerLabel.textWrappingMode = TextWrappingModes.NoWrap;
             loc.Bind(timerLabel, "lawyer_eta_label"); // Eren: "LAWYER ETA"
@@ -1839,10 +1839,10 @@ namespace GameStudio
             NoirUI.Place(timerText.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 1f),
                 new Vector2(28f, 20f), new Vector2(TimerBlockWidth, 72f));
 
-            // Sağ: dava dosyası ve suçlama
+            // Right: case file and accusation
             accuseButton = NoirUI.CreateButton("AccuseButton", bottomBar, "", 28f, NoirButtonStyle.Danger, OpenAccuseDialog, out accuseButtonLabel);
-            loc.BindDynamic(accuseButtonLabel, AccuseButtonText); // kalan soru sayısı dil değişince de doğru yazılsın
-            // Uzun "kalan soru" yazısı tek satırda sığana kadar küçülür; kısa yazı 28'de kalır.
+            loc.BindDynamic(accuseButtonLabel, AccuseButtonText); // so the remaining question count is also written correctly when the language changes
+            // The long "questions left" text shrinks until it fits on one line; the short text stays at 28.
             accuseButtonLabel.textWrappingMode = TextWrappingModes.NoWrap;
             accuseButtonLabel.enableAutoSizing = true;
             accuseButtonLabel.fontSizeMin = 16f;
@@ -1854,14 +1854,14 @@ namespace GameStudio
             NoirUI.Place(caseFileButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-28f - BarButtonWidth - Gap, 0f), new Vector2(BarButtonWidth, 76f));
 
-            // Orta: giriş alanı
+            // Middle: input area
             RectTransform middle = NoirUI.CreateRect("InputArea", bottomBar);
             middle.anchorMin = Vector2.zero;
             middle.anchorMax = Vector2.one;
             middle.offsetMin = new Vector2(28f + TimerBlockWidth + 20f, 16f);
             middle.offsetMax = new Vector2(-(28f + BarButtonWidth * 2f + Gap + 24f), -16f);
 
-            // Çevrim içi: yazı kutusu + ASK + karakter sayacı
+            // Online: input box + ASK + character counter
             RectTransform online = NoirUI.CreateRect("Online", middle);
             NoirUI.Stretch(online);
             onlineGroup = online.gameObject;
@@ -1892,7 +1892,7 @@ namespace GameStudio
             crt.offsetMax = new Vector2(-176f, 10f - 34f - 2f);
             charCounter.textWrappingMode = TextWrappingModes.NoWrap;
 
-            // Çevrim dışı: hazır soru listesi
+            // Offline: prepared question list
             RectTransform offlineRt = NoirUI.CreateRect("Offline", middle);
             NoirUI.Stretch(offlineRt);
             offlineGroup = offlineRt.gameObject;
@@ -1907,7 +1907,7 @@ namespace GameStudio
             loc.Bind(noChoices, "ui_no_choices");
         }
 
-        // ---- Suçlama penceresi ----
+        // ---- Accusation window ----
         private GameObject BuildAccuseDialog(Transform parent)
         {
             RectTransform overlay = NoirUI.CreateRect("AccuseDialog", parent);
@@ -1961,7 +1961,7 @@ namespace GameStudio
             return overlay.gameObject;
         }
 
-        // ---- Sonuç ekranı ----
+        // ---- Result screen ----
         private GameObject BuildResultScreen(Transform parent)
         {
             RectTransform screen = NoirUI.CreateRect("ResultScreen", parent);
@@ -2008,7 +2008,7 @@ namespace GameStudio
             resultTime = NoirUI.CreateHeading("TimeLeft", prt, "", 26f, NoirArt.TextDim, 10f, TextAlignmentOptions.Center);
             BottomStrip(resultTime.rectTransform, 124f, 38f, 80f);
 
-            // Üç düğme yan yana: YENİ DAVA, ANA MENÜ, ÇIKIŞ (ortadan simetrik, pivot sol-alt)
+            // Three buttons side by side: NEW CASE, MAIN MENU, QUIT (symmetric around the middle, pivot bottom-left)
             TextMeshProUGUI newLabel;
             Button newCase = UIKit.CreateButton(prt, loc, "NewCaseButton", "menu_new_case", 28f, NoirButtonStyle.Primary, UIKit.WithClick(OnRestartClicked), out newLabel);
             NoirUI.Place(newCase.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),

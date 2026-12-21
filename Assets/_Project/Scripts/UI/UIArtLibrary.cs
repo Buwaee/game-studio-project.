@@ -1,7 +1,7 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Eren'in resimlerine (arka plan, üç siluet) oyunun çalışma anında erişmesi için küçük bir bağ listesi.
-// Dosya Resources/UIArtLibrary.asset olarak durur; Editor/UIArtSync resim dosyaları değişince onu günceller.
-// Boş kalan alan, kodla çizilen yedek görselin (NoirArt) kullanılacağı anlamına gelir.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// A small reference list so the game can access Eren's images (background, three silhouettes) at runtime.
+// The file is kept as Resources/UIArtLibrary.asset; Editor/UIArtSync updates it when the image files change.
+// A field left empty means the code-drawn fallback image (NoirArt) will be used.
 
 using UnityEngine;
 
@@ -10,11 +10,11 @@ namespace GameStudio
     public class UIArtLibrary : ScriptableObject
     {
         public Sprite background;
-        public Sprite[] menuSilhouettes = new Sprite[0];   // Eren'in silüetleri (dosyalar durur; menü artık fotoğrafları gösterir)
-        public Sprite[] menuMugshots = new Sprite[0];      // menüdeki üç şüpheli fotoğrafı (Clara, Marcus, Evelyn)
+        public Sprite[] menuSilhouettes = new Sprite[0];   // Eren's silhouettes (the files remain; the menu now shows the photos)
+        public Sprite[] menuMugshots = new Sprite[0];      // the three suspect photos in the menu (Clara, Marcus, Evelyn)
     }
 
-    // Çalışma anında erişim: yoksa null döner, çağıran yedeğe geçer.
+    // Runtime access: returns null if missing, the caller falls back.
     internal static class UIArt
     {
         private static UIArtLibrary library;

@@ -49,11 +49,11 @@ The suspects, the partner's hints and the judge who decides whether an accusatio
 | Settings file | `openai_config.json` next to the game (in the Unity editor: the project root) |
 | Fallback | environment variable `OPENAI_API_KEY` |
 
-**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder in `apiKey` (`BURAYA_KENDI_ANAHTARINIZ`, "your own key here") with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
+**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder `YOUR_KEY_HERE` in `apiKey` with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. An optional `fallbackModel` field names a second model that is used when the first one runs out of quota (HTTP 429), for example `gemini-4-hydrogen` with `gemini-4-helium`. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
 
 ```json
 {
-  "apiKey": "BURAYA_KENDI_ANAHTARINIZ",
+  "apiKey": "YOUR_KEY_HERE",
   "model": "gpt-6.2-astra",
   "endpoint": "https://api.openai.com/v1/chat/completions"
 }
@@ -89,117 +89,78 @@ Unity 6 and TextMeshPro (Unity Technologies); Liberation Sans font bundled with 
 
 ## More documents
 
-`Docs/ISTEMLER.md` (the AI prompts of the game), `Docs/HIKAYE_EKLERI.md` (what we added to Efe's case text), `Docs/GOREVLER.md` (task split). The final report and the prompt log are separate course deliverables.
+`Docs/PROMPTS.md` (the AI prompts of the game), `Docs/STORY_ADDITIONS.md` (what we added to Efe's case text), `Docs/TASKS.md` (task split). The final report and the prompt log are separate course deliverables.
 
 ---
 
-# Ek: Türkçe kurulum ve çalışma notları
+# Appendix: Team setup and workflow notes
 
-Aşağıdaki bölümler projenin özgün README'sinden aynen alınmıştır. Yukarıdaki İngilizce bölüm oyunun tanıtımıdır.
+The sections below come from the project's original README. The part above introduces the game.
 
-# Game Studio Project (özgün bölümler)
+## Starter repository
 
-Dört kişilik okul projesi için Unity başlangıç reposu.
+Unity starter repository for a four-person school project. It contains the 2D interrogation scene (camera + game managers), the core gameplay scripts, the Unity project settings and the Git configuration. See `Docs/TASKS.md` for the task split.
 
-| Ayar | Değer |
+| Setting | Value |
 | --- | --- |
-| Unity Editor | **6000.3.27f2 — Unity 6.3 LTS** |
-| Proje modu | 2D |
-| Render pipeline | Built-in |
-| Başlangıç sahnesi | `Assets/_Project/Scenes/Main_Interrogation.unity` |
-| Sürüm kontrolü | Git / GitHub |
+| Version control | Git / GitHub |
 
-Bu repo 2D sorgu sahnesi (kamera + oyun yöneticileri), çekirdek oynanış betikleri, Unity proje ayarları
-ve Git yapılandırması içerir. Görev dağılımı için `Docs/GOREVLER.md` dosyasına bakın.
-Paket manifestinde Unity Editor ile gelen yerleşik modüller ve UI paketi (`com.unity.ugui`, TextMeshPro dahil) bulunur.
+### First-time setup
 
-### İlk kurulum
+1. Install version **6000.3.27f2** through [Unity Hub](https://unity.com/download). If you do not see the version in the Hub list, use the install link on the [official release page](https://unity.com/releases/editor/whats-new/6000.3.27f2).
+2. In GitHub Desktop choose **File → Clone repository → URL** and clone `https://github.com/Buwaee/game-studio-project..git`.
+3. Enter `game-studio-project` as the last folder name in the **Local path** field. The repository name on GitHub ends with a dot; the local folder name on Windows must not end with one.
+4. In the **Projects** section of Unity Hub use the option to add an existing project from disk and select the main folder you cloned. The selected folder must contain `Assets`, `Packages` and `ProjectSettings`.
+5. Open the project with **6000.3.27f2**. Wait for the first import to finish.
+6. In the Project window, double-click the `Assets/_Project/Scenes/Main_Interrogation.unity` scene to open it. The scene has a 2D **Main Camera** and a **Managers** object that carries the game scripts. The scene is also added to the build list.
 
-1. [Unity Hub](https://unity.com/download) üzerinden **6000.3.27f2** sürümünü kur.
-   Sürümü Hub listesinde göremiyorsan
-   [resmî sürüm sayfasındaki](https://unity.com/releases/editor/whats-new/6000.3.27f2)
-   kurulum bağlantısını kullan.
-2. GitHub Desktop'ta **File → Clone repository → URL** seçerek
-   `https://github.com/Buwaee/game-studio-project..git` adresini klonla.
-3. **Local path** alanındaki son klasör adını `game-studio-project` olarak yaz.
-   GitHub'daki repo adının sonunda nokta var; Windows'taki yerel klasör adının
-   sonunda nokta bulunmasın.
-4. Unity Hub'ın **Projects** bölümünde mevcut projeyi diskten ekleme seçeneğini
-   kullan ve klonladığın ana klasörü seç. Seçtiğin klasörün içinde
-   `Assets`, `Packages` ve `ProjectSettings` bulunmalı.
-5. Projeyi **6000.3.27f2** ile aç. İlk içe aktarma işleminin tamamlanmasını bekle.
-6. Project penceresinden `Assets/_Project/Scenes/Main_Interrogation.unity` sahnesini çift tıklayarak aç.
-   Sahnede 2D **Main Camera** ve oyun betiklerini taşıyan **Managers** nesnesi bulunur.
-   Sahne build listesine de eklenmiştir.
+#### Files created on first open
 
-Terminal kullananlar için:
+On first open Unity may create missing default project settings and the `Packages/packages-lock.json` file. The first team member to open it should save the scene, check the `ProjectSettings` changes and the package lock file, and commit/push them. The other members should pull these changes before opening the project.
 
-```bash
-git clone https://github.com/Buwaee/game-studio-project..git game-studio-project
-```
+Local files such as `Library`, `Temp`, `Logs` and `UserSettings` are excluded by `.gitignore`.
 
-#### İlk açılışta oluşan dosyalar
+If the course requires a different Unity version, the team should agree on that version first. One person should make the version change and share the files Unity generates; changing only the version number in `ProjectVersion.txt` does not convert the project to another version.
 
-Unity, ilk açılışta eksik varsayılan proje ayarlarını ve
-`Packages/packages-lock.json` dosyasını oluşturabilir. İlk açan ekip üyesi
-sahneyi kaydetsin, `ProjectSettings` değişikliklerini ve paket kilit dosyasını
-kontrol edip commit/push yapsın. Diğer üyeler projeyi açmadan önce bu değişiklikleri çeksin.
+### How will the four of us work?
 
-`Library`, `Temp`, `Logs` ve `UserSettings` gibi yerel dosyalar
-`.gitignore` tarafından hariç tutulur.
+- Everyone uses their own GitHub account and accepts the collaborator invitation for this repo.
+- Before starting work, get the latest changes with **Fetch origin / Pull origin** in GitHub Desktop.
+- Open a separate branch for each task, such as `feature/player-movement` or `feature/main-menu`.
+- Commit with a message that describes the change and send it with **Push origin / Publish branch**.
+- Open a Pull Request on GitHub. After someone on the team has checked the changes, merge them into `main`. This is the recommended way of working; mandatory branch protection is not enabled in this setup.
+- Agree on who does what before working on the same scene or prefab at the same time.
+- As far as possible, move or rename files and folders in Unity's Project window, so the related `.meta` files move with them.
 
-Ders için başka bir Unity sürümü zorunluysa ekip önce o sürümde anlaşmalı.
-Sürüm değişikliğini bir kişi yapıp Unity'nin ürettiği dosyaları paylaşmalı;
-`ProjectVersion.txt` içindeki sürüm numarasını tek başına değiştirmek
-projeyi başka bir sürüme dönüştürmez.
+### Which files go into Git?
 
-### Dört kişi nasıl çalışacağız?
-
-- Herkes kendi GitHub hesabını kullanır ve bu repo için collaborator davetini kabul eder.
-- Çalışmaya başlamadan önce GitHub Desktop'ta **Fetch origin / Pull origin** ile
-  en güncel değişiklikleri al.
-- Her görev için `feature/player-movement`, `feature/main-menu` gibi ayrı
-  bir branch aç.
-- Değişikliği açıklayan bir mesajla commit yap ve **Push origin / Publish branch**
-  ile gönder.
-- GitHub'da Pull Request aç. Ekipten biri değişiklikleri kontrol ettikten sonra
-  `main` dalına birleştirin. Bu önerilen çalışma düzenidir; zorunlu branch
-  koruması bu kurulumda etkinleştirilmemiştir.
-- Aynı sahne veya prefab üzerinde eş zamanlı çalışmadan önce görev paylaşımı yap.
-- Dosya ve klasörleri mümkün olduğunca Unity'nin Project penceresinde taşı
-  veya yeniden adlandır; böylece ilgili `.meta` dosyaları da birlikte taşınır.
-
-### Git'e hangi dosyalar eklenir?
-
-| Dosya / klasör | Git'e eklenir mi? |
+| File / folder | Added to Git? |
 | --- | --- |
-| `Assets/` ve assetlerin `.meta` dosyaları | Evet |
-| `Packages/` ve `packages-lock.json` | Evet |
-| `ProjectSettings/` | Evet |
-| `.gitignore`, `.gitattributes`, `README.md` | Evet |
-| `Library/`, `Temp/`, `Obj/`, `Logs/`, `UserSettings/` | Hayır |
-| `Build/`, `Builds/` ve IDE'nin otomatik ürettiği dosyalar | Hayır |
+| `Assets/` and the assets' `.meta` files | Yes |
+| `Packages/` and `packages-lock.json` | Yes |
+| `ProjectSettings/` | Yes |
+| `.gitignore`, `.gitattributes`, `README.md` | Yes |
+| `Library/`, `Temp/`, `Obj/`, `Logs/`, `UserSettings/` | No |
+| `Build/`, `Builds/` and files generated automatically by the IDE | No |
 
-`.meta` dosyalarını silmeyin veya topluca hariç tutmayın; Unity asset referanslarını
-bu dosyalardaki GUID'ler ile takip eder.
+Do not delete `.meta` files or exclude them in bulk; Unity tracks asset references with the GUIDs in these files.
 
-### Ortak proje ayarları
+### Shared project settings
 
 - **Asset Serialization:** Force Text
 - **Version Control:** Visible Meta Files
-- **Yeni C# dosyalarının kök namespace'i:** GameStudio
-- Metin dosyalarının satır sonları `.gitattributes` ile düzenlenir.
-- Büyük modeller, sesler veya videolar eklemeden önce boyutlarını kontrol edin.
-  Git LFS gerekecekse dosyaları ilk commit etmeden önce ekip olarak yapılandırın.
+- **Root namespace for new C# files:** GameStudio
+- Line endings of text files are managed by `.gitattributes`.
+- Check the size of large models, sounds or videos before adding them. If Git LFS is needed, configure it as a team before committing the files for the first time.
 
-### Başlangıç projesinin kurulum doğrulaması (eski not)
+### Setup verification of the starter project (old note)
 
-Bu not yalnız 4 Kasım'daki başlangıç projesine aittir; bugünkü durum için yukarıdaki "Known issues" bölümüne bakın. O tarihte JSON/YAML dosyaları, sahne içi referanslar, asset GUID eşleşmeleri, build sahnesi kaydı ve Git ignore kuralları statik olarak kontrol edilmişti; Unity Editor ile açılış, Play Mode veya build testi yapılmamıştı.
+This note applies only to the starter project of 4 November; for the current state see the "Known issues" section above. On that date the JSON/YAML files, in-scene references, asset GUID matches, the build scene entry and the Git ignore rules had been checked statically; no open in Unity Editor, Play Mode or build test had been done.
 
-### Başvuru kaynakları
+### References
 
-- [Unity 6000.3.27f2 sürüm sayfası](https://unity.com/releases/editor/whats-new/6000.3.27f2)
-- [Unity proje klasörleri](https://docs.unity.com/en-us/engine/6000.0/manual/get-started/project-configuration/default-directories)
-- [Unity sürüm kontrolü](https://docs.unity3d.com/6000.3/Documentation/Manual/Versioncontrolintegration.html)
-- [GitHub Unity .gitignore şablonu](https://github.com/github/gitignore/blob/main/Unity.gitignore)
+- [Unity 6000.3.27f2 release page](https://unity.com/releases/editor/whats-new/6000.3.27f2)
+- [Unity project folders](https://docs.unity.com/en-us/engine/6000.0/manual/get-started/project-configuration/default-directories)
+- [Unity version control](https://docs.unity3d.com/6000.3/Documentation/Manual/Versioncontrolintegration.html)
+- [GitHub Unity .gitignore template](https://github.com/github/gitignore/blob/main/Unity.gitignore)
 - [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)

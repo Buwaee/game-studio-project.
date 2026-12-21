@@ -1,8 +1,8 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// TextMeshPro'nun temel kaynakları (TMP Settings, varsayılan font, gölgelendiriciler) projede yoksa
-// editör açılınca bir kez, sessizce içe aktarır. UIManager bu kaynaklar olmadan kurulamaz.
-// Kaynak: com.unity.ugui paketinin içindeki "TMP Essential Resources.unitypackage" (internetten bir şey indirilmez).
-// İçe aktarılan "Assets/TextMesh Pro" klasörü build için repoya commit'lenmelidir.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// If TextMeshPro's essential resources (TMP Settings, default font, shaders) are missing from the project,
+// imports them once, silently, when the editor opens. UIManager cannot be set up without them.
+// Source: "TMP Essential Resources.unitypackage" inside the com.unity.ugui package (nothing is downloaded from the internet).
+// The imported "Assets/TextMesh Pro" folder must be committed to the repo for builds.
 
 using System.IO;
 using UnityEditor;
@@ -19,7 +19,7 @@ namespace GameStudio.EditorTools
 
         static TmpEssentialsImporter()
         {
-            // Toplu (batch) modda ve Play Mode'a geçerken dokunma.
+            // Do nothing in batch mode or when entering Play Mode.
             if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 return;
@@ -39,23 +39,23 @@ namespace GameStudio.EditorTools
                 return;
             }
 
-            // Oturumda yalnız bir kez dene (başarısız olursa her derlemede tekrar denemesin).
+            // Try only once per session (so a failure is not retried on every compile).
             if (SessionState.GetBool(SessionKey, false))
             {
                 return;
             }
             SessionState.SetBool(SessionKey, true);
 
-            // TMP'nin kendi araçları gibi: Packages/ yolu Path.GetFullPath ile paketin gerçek yerine çözülür.
+            // Like TMP's own tools: the Packages/ path is resolved to the package's real location with Path.GetFullPath.
             string fullPath = Path.GetFullPath(PackageFile);
             if (!File.Exists(fullPath))
             {
-                Debug.LogError("[TmpEssentialsImporter] TMP Essential Resources paketi bulunamadı: " + fullPath +
-                    ". Window > TextMeshPro > Import TMP Essential Resources ile elle içe aktarın.");
+                Debug.LogError("[TmpEssentialsImporter] TMP Essential Resources package not found: " + fullPath +
+                    ". Import it manually via Window > TextMeshPro > Import TMP Essential Resources.");
                 return;
             }
 
-            Debug.Log("[TmpEssentialsImporter] TextMeshPro temel kaynakları içe aktarılıyor: " + fullPath);
+            Debug.Log("[TmpEssentialsImporter] Importing TextMeshPro essential resources: " + fullPath);
             AssetDatabase.ImportPackage(fullPath, false);
         }
     }

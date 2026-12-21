@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Ortak dedektifin verisi. Efe doldurur:
-// Project penceresinde sağ tık > Create > Truth or Lies Noir > Partner Profile
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Data of the partner detective. Efe fills it in:
+// right-click in the Project window > Create > Truth or Lies Noir > Partner Profile
 
 using UnityEngine;
 
@@ -9,10 +9,10 @@ namespace GameStudio
     [CreateAssetMenu(fileName = "NewPartner", menuName = "Truth or Lies Noir/Partner Profile")]
     public class PartnerProfile : ScriptableObject
     {
-        [Tooltip("Ortak dedektifin ekranda görünen adı.")]
+        [Tooltip("The partner detective's name as shown on screen.")]
         public string displayName;
 
-        [Tooltip("Ortağı oynayan yapay zekâya verilen sistem istemi. İpucu verir, cevabı asla doğrudan söylemez.")]
+        [Tooltip("System prompt given to the AI playing the partner. Gives hints, never states the answer directly.")]
         [TextArea(6, 20)]
         public string systemPrompt;
     }

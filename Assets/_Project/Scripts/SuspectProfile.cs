@@ -1,114 +1,114 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Bir şüphelinin tüm verisi. Efe her şüpheli için bir asset oluşturup doldurur:
-// Project penceresinde sağ tık > Create > Truth or Lies Noir > Suspect Profile
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// All the data of one suspect. Efe creates and fills one asset per suspect:
+// right-click in the Project window > Create > Truth or Lies Noir > Suspect Profile
 
 using UnityEngine;
 
 namespace GameStudio
 {
-    // Şüphelinin ruh hâli: ne kadar köşeye sıkıştığı. Arayüz sarsıntı ve renkle gösterir.
+    // The suspect's mood: how cornered they are. The UI shows it with shake and color.
     public enum SuspectMood { Calm = 0, Tense = 1, Rattled = 2 }
 
-    // Çevrim dışı modda oyuncunun seçebildiği hazır soru ve şüphelinin hazır cevabı.
+    // Prepared question the player can pick in offline mode, and the suspect's prepared reply.
     [System.Serializable]
     public class OfflineQuestion
     {
-        [Tooltip("Benzersiz kısa kimlik, ör. \"alibi\". Başka sorular 'requires' ile buna bağlanır.")]
+        [Tooltip("Unique short id, e.g. \"alibi\". Other questions link to it with 'requires'.")]
         public string id;
 
-        [Tooltip("Oyuncunun düğmede gördüğü soru.")]
+        [Tooltip("The question the player sees on the button.")]
         public string question;
 
-        [Tooltip("Şüphelinin hazır cevabı.")]
+        [Tooltip("The suspect's prepared reply.")]
         [TextArea(2, 6)] public string reply;
 
-        [Tooltip("Bu id'lerin hepsi sorulmuş olmalı; boşsa soru baştan açık.")]
+        [Tooltip("All of these ids must have been asked; if empty, the question is open from the start.")]
         public string[] requires;
 
-        [Tooltip("Bu cevaptan sonra şüphelinin ruh hâli.")]
+        [Tooltip("The suspect's mood after this reply.")]
         public SuspectMood mood;
     }
 
     [CreateAssetMenu(fileName = "NewSuspect", menuName = "Truth or Lies Noir/Suspect Profile")]
     public class SuspectProfile : ScriptableObject
     {
-        [Tooltip("Şüphelinin ekranda görünen adı.")]
+        [Tooltip("The suspect's name as shown on screen.")]
         public string displayName;
 
-        [Tooltip("Oyunun açılışında oyuncunun okuduğu dava dosyası özeti.")]
+        [Tooltip("Case file summary the player reads at the start of the game.")]
         [TextArea(4, 12)]
         public string caseFileSummary;
 
-        [Tooltip("Şüpheliyi oynayan yapay zekâya verilen sistem istemi (karakter, hikâye, koruma kuralları).")]
+        [Tooltip("System prompt given to the AI playing the suspect (character, story, protection rules).")]
         [TextArea(6, 20)]
         public string systemPrompt;
 
-        [Tooltip("Şüphelinin tek gizli çelişkisi. Hakem çağrısı oyuncunun suçlamasını bununla karşılaştırır. Oyuncuya asla gösterilmez.")]
+        [Tooltip("The suspect's single hidden contradiction. The judge call compares the player's accusation with it. Never shown to the player.")]
         [TextArea(3, 8)]
         public string hiddenContradiction;
 
-        [Tooltip("Ortak dedektifin ipucu verirken oyuncuyu yönlendirebileceği konu (ör. 'saatlerle ilgili anlattıklarına dikkat'). Boşsa gizli çelişki kullanılır. Ortak bunu asla doğrudan söylemez.")]
+        [Tooltip("Topic the partner detective can steer the player toward when giving hints (e.g. 'watch what they say about the times'). If empty, the hidden contradiction is used. The partner never says it directly.")]
         [TextArea(2, 6)]
         public string partnerHintNotes;
 
-        [Tooltip("İnternet/API yoksa kullanılan yedek kontrol: suçlamada bu kelimelerden biri geçerse doğru sayılır.")]
+        [Tooltip("Fallback check used without internet/API: the accusation counts as correct if it contains one of these words.")]
         public string[] acceptedKeywords;
 
-        [Tooltip("Sağ panelde gösterilecek şüpheli portresi.")]
+        [Tooltip("Suspect portrait to show in the right panel.")]
         public Sprite portrait;
 
-        // ---- Yeni alanlar (eskilerin adı ve sırası değişmez, yenileri sona eklenir) ----
+        // ---- New fields (old ones keep their names and order, new ones are added at the end) ----
 
-        [Tooltip("Kısa tanım, ör. 'Victim's business partner'.")]
+        [Tooltip("Short description, e.g. 'Victim's business partner'.")]
         public string role;
 
-        [Tooltip("Dava dosyasında oyuncunun gördüğü kanıt notları. Çelişki bunlardan birine dayanır.")]
+        [Tooltip("Evidence notes the player sees in the case file. The contradiction rests on one of them.")]
         [TextArea(2, 6)]
         public string[] evidenceNotes;
 
-        [Tooltip("Çevrim dışı modda oyuncunun seçebildiği hazır sorular.")]
+        [Tooltip("Prepared questions the player can pick in offline mode.")]
         public OfflineQuestion[] offlineQuestions;
 
-        [Tooltip("Çevrim dışı modda ortağın sırayla verdiği ipuçları.")]
+        [Tooltip("Hints the partner gives in order in offline mode.")]
         [TextArea(2, 4)]
         public string[] offlineHints;
 
-        [Tooltip("Suçlama seçenekleri (çevrim dışında zorunlu, çevrim içinde isteğe bağlı).")]
+        [Tooltip("Accusation options (required offline, optional online).")]
         [TextArea(2, 4)]
         public string[] accusationOptions;
 
-        [Tooltip("accusationOptions içinde doğru seçeneğin sırası (0'dan başlar).")]
+        [Tooltip("Index of the correct option in accusationOptions (starts at 0).")]
         public int correctAccusationIndex;
 
-        [Tooltip("Bu şüpheli gerçek katil mi? Yalnız sonuç ekranının başlığını belirler: katilse CASE CLOSED, değilse LIE EXPOSED.")]
+        [Tooltip("Is this suspect the real killer? Only decides the result screen title: CASE CLOSED if the killer, otherwise LIE EXPOSED.")]
         public bool isKiller;
 
-        [Tooltip("Doğru suçlamadan sonra sonuç ekranında gövdenin en üstünde gösterilen kapanış metni (en çok 60 kelime). Boşsa gösterilmez.")]
+        [Tooltip("Closing text shown at the top of the result screen body after a correct accusation (max 60 words). Not shown if empty.")]
         [TextArea(2, 6)]
         public string winEpilogue;
 
-        [Tooltip("Yanlış suçlamadan sonra sonuç ekranında gövdenin en üstünde gösterilen kapanış metni (en çok 45 kelime). Boşsa gösterilmez. Süre bitince hiçbir kapanış metni gösterilmez.")]
+        [Tooltip("Closing text shown at the top of the result screen body after a wrong accusation (max 45 words). Not shown if empty. No closing text is shown when time runs out.")]
         [TextArea(2, 6)]
         public string loseEpilogue;
 
 #if UNITY_EDITOR
-        // Yalnız editörde: asset kaydedilince/değişince veri hatalarını Console'a uyarı olarak yazar.
+        // Editor only: when the asset is saved/changed, writes data errors to the Console as warnings.
         private void OnValidate()
         {
             string who = "[SuspectProfile] " + name + ": ";
 
-            // Suçlama seçenekleri
+            // Accusation options
             int optionCount = accusationOptions != null ? accusationOptions.Length : 0;
             if (optionCount > 0 && (correctAccusationIndex < 0 || correctAccusationIndex >= optionCount))
             {
-                Debug.LogWarning(who + "correctAccusationIndex (" + correctAccusationIndex + ") accusationOptions sınırı dışında (0.." + (optionCount - 1) + ").", this);
+                Debug.LogWarning(who + "correctAccusationIndex (" + correctAccusationIndex + ") is outside the accusationOptions range (0.." + (optionCount - 1) + ").", this);
             }
             if (optionCount == 1)
             {
-                Debug.LogWarning(who + "accusationOptions içinde tek seçenek var; suçlama tahmin gerektirmez.", this);
+                Debug.LogWarning(who + "accusationOptions has only one option; accusing requires no guessing.", this);
             }
 
-            // Çevrim dışı soru ağacı
+            // Offline question tree
             if (offlineQuestions == null || offlineQuestions.Length == 0)
             {
                 return;
@@ -122,11 +122,11 @@ namespace GameStudio
 
                 if (string.IsNullOrWhiteSpace(q.id))
                 {
-                    Debug.LogWarning(who + "offlineQuestions[" + i + "] id'si boş; bu soru oyunda görünmez.", this);
+                    Debug.LogWarning(who + "offlineQuestions[" + i + "] has an empty id; this question will not appear in the game.", this);
                 }
                 else if (!ids.Add(q.id.Trim()))
                 {
-                    Debug.LogWarning(who + "offlineQuestions[" + i + "] id'si yineleniyor: '" + q.id.Trim() + "'. Yalnız ilki kullanılır.", this);
+                    Debug.LogWarning(who + "offlineQuestions[" + i + "] has a duplicate id: '" + q.id.Trim() + "'. Only the first is used.", this);
                 }
             }
 
@@ -145,7 +145,7 @@ namespace GameStudio
                         hasRequirement = true;
                         if (!ids.Contains(req.Trim()))
                         {
-                            Debug.LogWarning(who + "'" + q.id.Trim() + "' sorusu var olmayan bir id'ye bakıyor: '" + req.Trim() + "'. Bu soru hiç açılmaz.", this);
+                            Debug.LogWarning(who + "'" + q.id.Trim() + "' question points to a non-existent id: '" + req.Trim() + "'. This question will never unlock.", this);
                         }
                     }
                 }
@@ -154,7 +154,7 @@ namespace GameStudio
 
             if (!hasRoot)
             {
-                Debug.LogWarning(who + "offlineQuestions içinde kök soru (requires'ı boş) yok; çevrim dışı mod açılmaz.", this);
+                Debug.LogWarning(who + "offlineQuestions has no root question (empty requires); offline mode will not start.", this);
             }
         }
 #endif

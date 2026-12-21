@@ -1,9 +1,9 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// API ayarlarını okur. Anahtar proje kökündeki openai_config.json dosyasındadır
-// (editörde proje klasörü, Windows build'inde .exe'nin yanındaki klasör).
-// Bu dosya .gitignore'dadır, asla commit edilmez. Dosya yoksa ya da anahtar boşsa
-// OPENAI_API_KEY ortam değişkenine bakılır.
-// GÜVENLİK: Anahtar hiçbir zaman Debug.Log ile yazdırılmaz.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// Reads the API settings. The key is in openai_config.json in the project root
+// (the project folder in the editor; the folder next to the .exe in a Windows build).
+// This file is in .gitignore and is never committed. If the file is missing or the key is empty,
+// the OPENAI_API_KEY environment variable is checked.
+// SECURITY: The key is never printed with Debug.Log.
 
 using System;
 using System.IO;
@@ -19,15 +19,16 @@ namespace GameStudio
         public const string DefaultEndpoint = "https://api.openai.com/v1/chat/completions";
         public const string DefaultModel = "gpt-6.2-astra";
 
-        // Yer tutucu metinler (ilki örnek dosyadaki): bunlar yazıyorsa gerçek anahtar girilmemiş demektir.
+        // Placeholder texts (the first is in the example file): if these are present, no real key has been entered.
         private static readonly string[] PlaceholderKeys = { "BURAYA_KENDI_ANAHTARINIZ", "YOUR_KEY_HERE" };
 
-        // JSON dosyasındaki alanlar (adlar dosyadakiyle aynı olmalı)
+        // Fields in the JSON file (names must match the file)
         public string apiKey;
         public string model;
+        public string fallbackModel; // optional: second model to try when the main model's quota is used up (429)
         public string endpoint;
 
-        // Anahtar var ve yer tutucu değilse true.
+        // True if there is a key and it is not a placeholder.
         public bool IsValid
         {
             get
@@ -36,7 +37,7 @@ namespace GameStudio
             }
         }
 
-        // Ayarları dosyadan (yoksa ortam değişkeninden) yükler. Hiçbir zaman null dönmez.
+        // Loads the settings from the file (or the environment variable). Never returns null.
         public static ApiConfig Load()
         {
             ApiConfig config = null;
@@ -52,8 +53,8 @@ namespace GameStudio
                 }
                 catch (Exception e)
                 {
-                    // Sadece hata türünü yazıyoruz; dosya içeriğini (anahtarı) asla yazmıyoruz.
-                    Debug.LogWarning("[ApiConfig] " + FileName + " okunamadı (" + e.GetType().Name + ").");
+                    // We only write the error type; never the file contents (the key).
+                    Debug.LogWarning("[ApiConfig] " + FileName + " could not be read (" + e.GetType().Name + ").");
                     config = null;
                 }
             }
@@ -63,7 +64,7 @@ namespace GameStudio
                 config = new ApiConfig();
             }
 
-            // Dosyada geçerli anahtar yoksa ortam değişkenine bak.
+            // If the file has no valid key, check the environment variable.
             if (!config.IsValid)
             {
                 string envKey = Environment.GetEnvironmentVariable(EnvironmentVariableName);
@@ -73,7 +74,7 @@ namespace GameStudio
                 }
             }
 
-            // Boş alanlara varsayılan değerleri koy, dolu alanların başındaki/sonundaki boşlukları at.
+            // Put default values in empty fields; trim leading/trailing spaces of filled ones.
             if (string.IsNullOrWhiteSpace(config.model))
             {
                 config.model = DefaultModel;
@@ -85,6 +86,7 @@ namespace GameStudio
             }
 
             config.model = config.model.Trim();
+            config.fallbackModel = config.fallbackModel != null ? config.fallbackModel.Trim() : "";
             config.endpoint = config.endpoint.Trim();
 
             if (config.apiKey != null)
@@ -94,8 +96,8 @@ namespace GameStudio
 
             if (!config.IsValid)
             {
-                Debug.LogWarning("[ApiConfig] Geçerli API anahtarı bulunamadı. Proje köküne " + FileName +
-                                 " koyun ya da " + EnvironmentVariableName + " ortam değişkenini ayarlayın.");
+                Debug.LogWarning("[ApiConfig] No valid API key found. Put " + FileName +
+                                 " in the project root or set the " + EnvironmentVariableName + " environment variable.");
             }
 
             return config;

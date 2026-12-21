@@ -19,8 +19,8 @@ namespace GameStudio
         public const string DefaultEndpoint = "https://api.openai.com/v1/chat/completions";
         public const string DefaultModel = "gpt-6.2-astra";
 
-        // Örnek dosyadaki yer tutucu metin: bu yazıyorsa gerçek anahtar girilmemiş demektir.
-        private const string PlaceholderKey = "BURAYA_KENDI_ANAHTARINIZ";
+        // Yer tutucu metinler (ilki örnek dosyadaki): bunlar yazıyorsa gerçek anahtar girilmemiş demektir.
+        private static readonly string[] PlaceholderKeys = { "BURAYA_KENDI_ANAHTARINIZ", "YOUR_KEY_HERE" };
 
         // JSON dosyasındaki alanlar (adlar dosyadakiyle aynı olmalı)
         public string apiKey;
@@ -32,7 +32,7 @@ namespace GameStudio
         {
             get
             {
-                return !string.IsNullOrWhiteSpace(apiKey) && apiKey.Trim() != PlaceholderKey;
+                return !string.IsNullOrWhiteSpace(apiKey) && Array.IndexOf(PlaceholderKeys, apiKey.Trim()) < 0;
             }
         }
 
@@ -73,7 +73,7 @@ namespace GameStudio
                 }
             }
 
-            // Boş alanlara varsayılan değerleri koy.
+            // Boş alanlara varsayılan değerleri koy, dolu alanların başındaki/sonundaki boşlukları at.
             if (string.IsNullOrWhiteSpace(config.model))
             {
                 config.model = DefaultModel;
@@ -83,6 +83,9 @@ namespace GameStudio
             {
                 config.endpoint = DefaultEndpoint;
             }
+
+            config.model = config.model.Trim();
+            config.endpoint = config.endpoint.Trim();
 
             if (config.apiKey != null)
             {

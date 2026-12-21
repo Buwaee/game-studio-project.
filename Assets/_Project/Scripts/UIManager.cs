@@ -13,7 +13,8 @@
 //  * Görünüm: bg_interrogation_room.png her ekranın arka planı; renkler onun çizimlerinden (NoirArt) ve
 //    sayaç renkleri onun kodundan (UITheme.TimerNormal / TimerUrgent: normal .92/.88/.78, son 30 sn .88/.22/.20).
 //  * Davranış: ekran sarsıntısı (0,25 sn / 8, UITheme), "Waiting for response..." durumu ve TR/EN dil
-//    düğmesi (LocalizationManager; varsayılan İngilizce, dava metinleri ve yapay zekâ cevapları çevrilmez).
+//    düğmesi (LocalizationManager; varsayılan İngilizce). Hazır dava metinleri
+//    SuspectText ile Türkçeye çevrilir; yapay zekânın daha önce yazdığı cevaplar çevrilmez.
 //  * Resimler: üç siluet ana menüde; PNG'lerin 1 piksellik açık kenar çizgisi resim büyütülüp kırpılarak gizlenir.
 // Eren'in UIManager.cs dosyası olduğu gibi kopyalanmadı: sahne bağlantısı bekliyordu, bizim GameManager'a
 // (GameOverReason, kanıt kartları, hazır sorular, ruh hâli) uymuyordu. Bu dosya bizim işlevleri korur.
@@ -157,6 +158,7 @@ namespace GameStudio
         private TextMeshProUGUI timerText;
         private Button caseFileButton;
         private Button accuseButton;
+        private TextMeshProUGUI accuseButtonLabel;
         private GameObject onlineGroup;
         private GameObject offlineGroup;
         private TMP_InputField questionInput;
@@ -631,13 +633,35 @@ namespace GameStudio
             {
                 if (choiceButtons[i] != null) choiceButtons[i].interactable = canAct;
             }
-            accuseButton.interactable = interrogating && !busy && !AnyDialogOpen;
+            RefreshAccuseButtonLabel();
+            accuseButton.interactable = interrogating && !busy && !AnyDialogOpen && !AccusationLocked;
             caseFileButton.interactable = interrogating && !AnyDialogOpen;
             if (pauseButton != null) pauseButton.interactable = interrogating && !AnyDialogOpen;
 
             typingText.gameObject.SetActive(interrogating && busy && !accusationPending);
             shownDots = -1; // göstergeler bir sonraki karede hemen yazılsın
             RefreshAccuseDialog();
+        }
+
+        // Suçlama için yeterli soru henüz cevaplanmadı mı? (Kural ve sayı GameManager'da.)
+        private bool AccusationLocked
+        {
+            get { return gm != null && gm.QuestionsUntilAccusation > 0; }
+        }
+
+        private string AccuseButtonText()
+        {
+            return AccusationLocked
+                ? string.Format(LocalizationManager.Get("btn_accuse_locked"), gm.QuestionsUntilAccusation)
+                : LocalizationManager.Get("btn_accuse");
+        }
+
+        // Kilitliyken kalan soru sayısı yazılır ve yazı soluklaşır; açılınca eski hâline döner.
+        private void RefreshAccuseButtonLabel()
+        {
+            if (accuseButtonLabel == null) return;
+            accuseButtonLabel.text = AccuseButtonText();
+            accuseButtonLabel.color = AccusationLocked ? NoirArt.TextDim : NoirArt.DangerSoft;
         }
 
         private void TryFocusInput()
@@ -1303,7 +1327,7 @@ namespace GameStudio
 
         private void OpenAccuseDialog()
         {
-            if (state != GameState.Interrogating || busy || AnyDialogOpen) return;
+            if (state != GameState.Interrogating || busy || AnyDialogOpen || AccusationLocked) return;
             ReleaseMainInput();
             dialogError = null;
             ConfigureAccuseDialog();
@@ -1816,8 +1840,13 @@ namespace GameStudio
                 new Vector2(28f, 20f), new Vector2(TimerBlockWidth, 72f));
 
             // Sağ: dava dosyası ve suçlama
-            TextMeshProUGUI accuseLabel;
-            accuseButton = UIKit.CreateButton(bottomBar, loc, "AccuseButton", "btn_accuse", 28f, NoirButtonStyle.Danger, OpenAccuseDialog, out accuseLabel);
+            accuseButton = NoirUI.CreateButton("AccuseButton", bottomBar, "", 28f, NoirButtonStyle.Danger, OpenAccuseDialog, out accuseButtonLabel);
+            loc.BindDynamic(accuseButtonLabel, AccuseButtonText); // kalan soru sayısı dil değişince de doğru yazılsın
+            // Uzun "kalan soru" yazısı tek satırda sığana kadar küçülür; kısa yazı 28'de kalır.
+            accuseButtonLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            accuseButtonLabel.enableAutoSizing = true;
+            accuseButtonLabel.fontSizeMin = 16f;
+            accuseButtonLabel.fontSizeMax = 28f;
             NoirUI.Place(accuseButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-28f, 0f), new Vector2(BarButtonWidth, 76f));
             TextMeshProUGUI caseLabel;

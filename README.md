@@ -17,7 +17,7 @@ You are the detective in Interrogation Room B at Precinct 4, in the rain-soaked 
 
 - **3 suspects**, one is picked at random each game: Clara Vane, Marcus Thorne, Evelyn Cross.
 - **Interrogate** by typing your own questions. In the online mode a large language model plays the suspect. Your partner, Det. Arthur "Artie" Miller, sends a hint by himself about every 90 seconds. If the model cannot answer, the hint is a prepared note and is labelled PREPARED NOTE.
-- **Accuse** by writing what the lie is and what disproves it, or by picking an evidence card.
+- **Accuse** once the suspect has answered at least three questions. In the online mode you write what the lie is and what disproves it; in the offline mode you pick one of three evidence cards.
 - **Win** by exposing the lie (screens LIE EXPOSED or CASE CLOSED). **Lose** by a wrong accusation (WRONG CALL) or when the 5 minutes run out (THE LAWYER ARRIVED).
 
 Screens: the main menu has START, HOW TO PLAY, CREDITS and QUIT. The pause menu (PAUSE button or Esc) has RESUME, HOW TO PLAY, MAIN MENU and QUIT. The EN / TR button at the top right switches the interface, the case text, the prepared questions and answers, and the hints between English and Turkish.
@@ -49,17 +49,17 @@ The suspects, the partner's hints and the judge who decides whether an accusatio
 | Settings file | `openai_config.json` next to the game (in the Unity editor: the project root) |
 | Fallback | environment variable `OPENAI_API_KEY` |
 
-**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder in `apiKey` with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
+**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder in `apiKey` (`BURAYA_KENDI_ANAHTARINIZ`, "your own key here") with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
 
 ```json
 {
-  "apiKey": "YOUR_KEY_HERE",
+  "apiKey": "BURAYA_KENDI_ANAHTARINIZ",
   "model": "gpt-6.2-astra",
   "endpoint": "https://api.openai.com/v1/chat/completions"
 }
 ```
 
-**Safety net.** If there is no key, or a call fails, the round becomes an *offline round*: the game uses 13 prepared questions per suspect, prepared partner hints and evidence cards, so it can always be played to the end. Waiting is capped: the player never waits longer than 15 seconds for the model, one slow-down reply (HTTP 429 or 503) is retried once after 3 seconds, and the lawyer's clock stops while the game waits for the suspect or the judge. Prepared (offline) answers are marked on screen and are not presented as AI.
+**Safety net.** If there is no key, or a suspect or judge call fails, the round becomes an *offline round* (if only a partner hint fails, a prepared note is shown and the round stays online): the game uses 13 prepared questions per suspect, prepared partner hints and evidence cards, so it can always be played to the end. Waiting is capped: the player never waits longer than 15 seconds for the model, one slow-down reply (HTTP 429 or 503) is retried once after 3 seconds, and the lawyer's clock stops while the game waits for the suspect or the judge. Prepared (offline) answers are marked on screen and are not presented as AI.
 
 **What we tested.** The online flow was tested with a free Google Gemini key through the same interface, and with a mock server. We have **not** yet tried a full round of the new case against the default model (the quota ran out on 21 December), so response time and cost per round are **not measured yet**. The Windows build was tested in offline mode only.
 
@@ -81,7 +81,7 @@ The suspects, the partner's hints and the judge who decides whether an accusatio
 
 ## AI use in this project
 
-Most of the game code was written with AI help (Claude, and Antigravity for two scripts by Eren). Every script says so in its first line. The look of the interface is Eren's design; the main menu, how-to-play, pause and credits screens were coded by Claude in that look. Prepared questions, hints, keywords and win or lose epilogues were also AI-written; the case text and the suspects' facts come from Efe's Case Bible word for word. The suspect photos were generated with an image model. The prompt log and the report list every use. In the game, the credits screen repeats this.
+Most of the game code was written with AI help (Claude; Antigravity for the localization script and the first interface draft by Eren). Every script says so in its first line. The look of the interface is Eren's design; the main menu, how-to-play, pause and credits screens were coded by Claude in that look. Prepared questions, hints, keywords and win or lose epilogues were also AI-written; the case text and the suspects' facts come from Efe's Case Bible word for word. The suspect photos were generated with an image model. The prompt log and the report list every use. In the game, the credits screen repeats this.
 
 ## Third-party material
 

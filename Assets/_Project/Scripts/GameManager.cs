@@ -29,6 +29,9 @@ namespace GameStudio
 
     public class GameManager : MonoBehaviour
     {
+        // Suçlama, turda en az bu kadar soru cevaplandıktan sonra açılır (soru sormadan tahminle kazanılmasın).
+        public const int MinQuestionsBeforeAccusation = 3;
+
         [Header("Bağlantılar")]
         [SerializeField] private ApiManager apiManager = null;
         [SerializeField] private PromptManager promptManager = null;
@@ -154,6 +157,20 @@ namespace GameStudio
             }
         }
 
+        // Suçlamanın açılması için cevaplanması gereken soru sayısı; 0 ise suçlama açık.
+        // Çevrim dışında sorulacak hazır soru kalmadıysa şart düşer (oyuncu kilitlenmesin).
+        public int QuestionsUntilAccusation
+        {
+            get
+            {
+                int left = MinQuestionsBeforeAccusation - answeredQuestions;
+                if (left <= 0) return 0;
+                if (IsOffline && !IsBusy && BuildChoices(false).Count == 0) return 0;
+                return left;
+            }
+        }
+
+        private int answeredQuestions;    // bu turda cevaplanan soru sayısı (başarısız istek sayılmaz)
         private float hintTimer;          // son ipucundan beri geçen süre
         private bool hintInFlight;        // ipucu isteği gönderildi, cevap bekleniyor
         private bool judging;             // suçlama değerlendiriliyor (sayaç bu sırada durur)
@@ -313,6 +330,7 @@ namespace GameStudio
                     }
 
                     promptManager.AddSuspectExchange(question, forHistory, mood);
+                    answeredQuestions++; // Busy(false)'tan önce: arayüz SUÇLA düğmesini o olayda yeniler
                     SetBusy(false);
                     if (SuspectReply != null) SuspectReply(cleaned);
                     if (hasMood) SetMood(mood);
@@ -404,6 +422,7 @@ namespace GameStudio
 
             offlineReplyRoutine = null;
             pendingChoiceId = null;
+            answeredQuestions++; // Busy(false)'tan önce: arayüz SUÇLA düğmesini o olayda yeniler
             SetBusy(false);
             if (promptManager != null) promptManager.AddSuspectExchange(question, reply, mood);
             if (SuspectReply != null) SuspectReply(reply);
@@ -447,6 +466,8 @@ namespace GameStudio
             {
                 return;
             }
+
+            if (QuestionsUntilAccusation > 0) return; // yeterli soru cevaplanmadı
 
             // Hazır suçlama seçenekleri (kanıt kartları) varken tur çevrim dışındaysa ya da API turun ortasında
             // geçersizleştiyse yazılı suçlama değerlendirilmez (anahtar kelime tahminiyle kazanma açığı kapansın).
@@ -530,6 +551,8 @@ namespace GameStudio
                 return;
             }
 
+            if (QuestionsUntilAccusation > 0) return; // yeterli soru cevaplanmadı
+
             IReadOnlyList<string> options = AccusationOptions;
             if (index < 0 || index >= options.Count)
             {
@@ -567,6 +590,7 @@ namespace GameStudio
             judging = false;
             hintTimer = 0f;
             offlineHintIndex = 0;
+            answeredQuestions = 0;
             askedIds.Clear();
             IsOffline = false;
             CurrentMood = SuspectMood.Calm;

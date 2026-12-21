@@ -110,11 +110,23 @@ namespace GameStudio
         {
             public static readonly InvariantUpperCase Instance = new InvariantUpperCase();
 
+            // Başlıklarda geçebilen, içinde "i" olan İngilizce adlar. Yeni şüpheli adında "i" varsa buraya eklenir
+            // (Clara Vane, Marcus Thorne, Evelyn Cross ve Vance'te "i" yok, gerek de yok).
+            private static readonly string[] EnglishNames = { "Artie", "Miller", "Silver", "Orchid" };
+
             public string PreprocessText(string text)
             {
                 if (text == null) return "";
                 // Türkçede küçük i → İ ve ı → I olmalı (ŞÜPHELİ); İngilizcede i → I kalır.
-                if (SuspectText.IsTurkish) text = text.Replace('i', 'İ');
+                if (SuspectText.IsTurkish)
+                {
+                    // İngilizce özel adlar noktasız I ile kalır (ARTIE MILLER); önce onlar büyütülür.
+                    for (int n = 0; n < EnglishNames.Length; n++)
+                    {
+                        text = text.Replace(EnglishNames[n], EnglishNames[n].ToUpperInvariant());
+                    }
+                    text = text.Replace('i', 'İ');
+                }
                 return text.Replace('ı', 'I').ToUpperInvariant();
             }
         }

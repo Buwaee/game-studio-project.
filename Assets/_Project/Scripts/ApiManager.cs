@@ -30,6 +30,9 @@ namespace GameStudio
         private const int MinRetryAfterSeconds = 1;
         private const int MaxRetryAfterSeconds = 10;
 
+        // İstek kurulurken/gönderilirken istisna olursa onError'a giden sabit metin (istisna mesajı içermez).
+        private const string SendFailedMessage = "API isteği gönderilemedi (ayarları kontrol edin).";
+
         // Ayarlar çalışma anında dosyadan okunur. [NonSerialized]: anahtar asla sahneye kaydedilmesin.
         [NonSerialized] private ApiConfig config;
 
@@ -51,9 +54,9 @@ namespace GameStudio
                 }
 
                 // BEYAZ LİSTE: yalnız projede bilinen model adları görünür. Model alanına yanlışlıkla
-                // anahtar, adres ya da başka bir şey yapıştırılmışsa (boş değer dahil) hiçbir kısmı gösterilmez ("***").
+                // anahtar, adres ya da başka bir şey yapıştırılmışsa (boş değer dahil) hiçbir kısmı gösterilmez ("custom model").
                 string known = FindKnownModelName(Config.model);
-                return known != null ? known : "***";
+                return known != null ? known : "custom model";
             }
         }
 
@@ -160,10 +163,17 @@ namespace GameStudio
             // İlk deneme. Bir istek yeniden gönderilemez; yeniden deneme için yeni istek kurulur.
             int timeout = playerWaiting ? Mathf.Min(timeoutSeconds, playerWaitSeconds) : timeoutSeconds;
             float startTime = Time.realtimeSinceStartup;
-            UnityWebRequest request = CreateRequest(bodyBytes, timeout);
+            UnityWebRequestAsyncOperation operation;
+            UnityWebRequest request = TrySendRequest(bodyBytes, timeout, out operation);
+            if (request == null)
+            {
+                if (onError != null) onError(SendFailedMessage);
+                yield break;
+            }
+
             try
             {
-                yield return request.SendWebRequest();
+                yield return operation;
 
                 // 429 (çok fazla istek) ya da 503 (servis meşgul): bekleyip tam bir kez yeniden dene.
                 // Zaman aşımı, bağlantı hatası ve diğer kodlarda yeniden denenmez.
@@ -188,8 +198,13 @@ namespace GameStudio
                                          " sn sonra bir kez yeniden deneniyor.");
                         yield return new WaitForSecondsRealtime(delay);
 
-                        request = CreateRequest(bodyBytes, retryTimeout);
-                        yield return request.SendWebRequest();
+                        request = TrySendRequest(bodyBytes, retryTimeout, out operation);
+                        if (request == null)
+                        {
+                            if (onError != null) onError(SendFailedMessage);
+                            yield break;
+                        }
+                        yield return operation;
                     }
                 }
 
@@ -248,16 +263,34 @@ namespace GameStudio
             }
         }
 
-        // Yeni bir POST isteği kurar. Authorization başlığı yalnız isteğe yazılır, asla loglanmaz.
-        private UnityWebRequest CreateRequest(byte[] bodyBytes, int timeout)
+        // Yeni bir POST isteği kurar ve gönderir. Authorization başlığı yalnız isteğe yazılır, asla loglanmaz.
+        // Kurma ya da gönderme istisna atarsa (bozuk adres, anahtarda geçersiz karakter) null döner;
+        // onError'ı çağıran metot çağırır. Ayrı metot, çünkü catch'li try içinde yield kullanılamaz.
+        private UnityWebRequest TrySendRequest(byte[] bodyBytes, int timeout, out UnityWebRequestAsyncOperation operation)
         {
-            UnityWebRequest request = new UnityWebRequest(Config.endpoint, UnityWebRequest.kHttpVerbPOST);
-            request.uploadHandler = new UploadHandlerRaw(bodyBytes);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("Authorization", "Bearer " + Config.apiKey);
-            request.timeout = Mathf.Max(1, timeout);
-            return request;
+            operation = null;
+            UnityWebRequest request = null;
+            try
+            {
+                request = new UnityWebRequest(Config.endpoint, UnityWebRequest.kHttpVerbPOST);
+                request.uploadHandler = new UploadHandlerRaw(bodyBytes);
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.SetRequestHeader("Authorization", "Bearer " + Config.apiKey);
+                request.timeout = Mathf.Max(1, timeout);
+                operation = request.SendWebRequest();
+                return request;
+            }
+            catch (Exception e)
+            {
+                // Yalnız istisna türü: mesaj metni anahtarı ya da başlığı içerebilir.
+                Debug.LogWarning("[ApiManager] İstek gönderilemedi (" + e.GetType().Name + ").");
+                if (request != null)
+                {
+                    request.Dispose();
+                }
+                return null;
+            }
         }
 
         // Retry-After başlığı tam sayı saniye ise onu [1, 10] aralığında kullanır; yoksa varsayılan bekleme.

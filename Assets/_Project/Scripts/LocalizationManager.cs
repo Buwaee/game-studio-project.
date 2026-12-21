@@ -47,6 +47,7 @@ namespace GameStudio
                 { "input_placeholder", ("Sorunu veya suçlamanı yaz (en fazla 300 karakter)...", "Type your question or accusation (max 300 chars)...") },
                 { "btn_ask", ("SOR", "ASK") },
                 { "btn_accuse", ("SUÇLA", "ACCUSE") },
+                { "btn_accuse_locked", ("SUÇLA ({0} SORU)", "ACCUSE ({0} MORE)") }, // {0}: suçlama açılana kadar cevaplanacak soru
                 { "status_thinking", ("Yanıt bekleniyor...", "Waiting for response...") },
 
                 // Sohbet Etiketleri
@@ -85,7 +86,7 @@ namespace GameStudio
                 { "howto_file_h", ("DAVA DOSYASI", "CASE FILE") },
                 { "howto_file", ("DAVA DOSYASI düğmesi şüphelinin dosyasını ve kanıtları gösterir. Dosya açıkken sayaç durmaz.", "The CASE FILE button shows the suspect's file and the evidence. The clock keeps running while it is open.") },
                 { "howto_accuse_h", ("SUÇLAMAK", "ACCUSING") },
-                { "howto_accuse", ("Emin olunca SUÇLA'ya bas ve yalanı anlat. Yanlış suçlama sorguyu bitirir.", "When you are sure, press ACCUSE and state the lie. A wrong accusation ends the interview.") },
+                { "howto_accuse", ("SUÇLA, üç soru cevaplanınca açılır. Emin olunca bas ve yalanı anlat. Yanlış suçlama sorguyu bitirir.", "ACCUSE unlocks after three answered questions. When you are sure, press it and state the lie. A wrong accusation ends the interview.") },
                 { "howto_hint_h", ("ORTAK DEDEKTİF", "PARTNER DETECTIVE") },
                 { "howto_hint", ("Ortağın soldaki panele kendiliğinden not düşer. İpuçlarını sen istemezsin, zamanı gelince gelir.", "Your partner drops notes into the left panel on their own. You cannot ask for hints; they arrive when they arrive.") },
                 { "howto_clock_h", ("SAYAÇ", "THE CLOCK") },
@@ -99,7 +100,7 @@ namespace GameStudio
 
                 { "credits_title", ("YAPIMCILAR", "CREDITS") },
                 { "credits_team_h", ("EKİP", "TEAM") },
-                { "credits_role_efe", ("Hikâye ve Anlatı Tasarımı", "Story and Narrative Design") },
+                { "credits_role_efe", ("Oyun ve Anlatı Tasarımı", "Game and Narrative Design") },
                 { "credits_role_baha", ("Geliştirme ve Yapım", "Development and Production") },
                 { "credits_role_eren", ("Sanat ve Arayüz", "Art and UI") },
                 { "credits_role_rasit", ("Ses ve Kalite Testi", "Audio and QA") },

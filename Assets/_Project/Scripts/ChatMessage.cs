@@ -1,6 +1,6 @@
-// Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
-// Sohbetteki tek bir mesaj. Alan adları OpenAI'ın beklediği JSON ile birebir aynı
-// olmalı ("role", "content"), çünkü JsonUtility alan adlarını olduğu gibi yazar.
+// Written with AI assistance (Claude); to be reviewed by Baha.
+// A single message in the chat. Field names must match the JSON OpenAI expects
+// ("role", "content"), because JsonUtility writes field names as they are.
 
 using System;
 
@@ -9,15 +9,15 @@ namespace GameStudio
     [Serializable]
     public class ChatMessage
     {
-        // Rol sabitleri: yazım hatası olmasın diye tek yerde tutuyoruz.
+        // Role constants: kept in one place to avoid typos.
         public const string RoleSystem = "system";
         public const string RoleUser = "user";
         public const string RoleAssistant = "assistant";
 
-        // "system", "user" veya "assistant"
+        // "system", "user" or "assistant"
         public string role;
 
-        // Mesajın metni
+        // The message text
         public string content;
 
         public ChatMessage()

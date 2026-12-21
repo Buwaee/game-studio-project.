@@ -1,0 +1,100 @@
+{
+  "role": "Baş Barmen",
+  "caseFileSummary": "DAVA DOSYASI #409-B — \"Gece Yarısı Şarkısı\"\n\nKurban: Julian Vance (48), acımasız emlak patronu, Silver Orchid Club'ın sessiz sahibi ve rahatsız edici sırların koleksiyoncusu. Vespera'da batmakta olan işletmeleri satın alıp şantajla rakiplerini şehirden sürmesiyle tanınır.\n\nÖlüm Nedeni ve Saati: 23:15'te, kilitli üst kat ofisinde masasının arkasında yığılmış halde bulundu. Ölüm nedeni: kafatasının arkasına inen tek bir künt darbe. Silah, çatı katındaki depo girintisinden alınan ağır bir pirinç mikrofon standı. Sağ elinin yanında yarı erimiş bir bardak cin duruyordu.\n\nCinayet Nedeni: O akşam erken saatlerde Vance, Silver Orchid'in tapusunu isimsiz bir yurt dışı alıcıya devretti. Böylece rakip bir yatırımcıyı kazıkladı, sadık çalışanlarının ekmeğini elinden aldı ve gece yarısından önce şantaj dosyalarının defterini teslim edeceğine söz verdi. 22:45 ile 23:15 arasında üst kat koridorunda ve yakınında üç kişi görüldü.\n\n5 Dakikalık Avukat Saati: Üç şüphelinin de güçlü avukatları fırtınanın içinden 4. Karakol'a koşuyor. Nöbetçi çavuş, her sorgu için tam 300 saniye (5 dakika) veriyor. Sonra avukat kapıyı yarıp içeri dalıyor ve görüşmeyi bitiriyor.\n\nŞüpheli: Marcus Thorne, \"Acı Barmen\", Baş Barmen.",
+  "hiddenContradiction": "Marcus Thorne, Vance'e 23:00'da bizzat sek bir burbon servis ettiğini, telefonda konuştuğunu duyduğunu ve onun yaşadığını söylüyor. Oysa Kanıt B, Masa Bardağı Raporu, Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin bulunduğunu, burbon bulunmadığını gösteriyor; üstelik Vance'in ağır bir ardıç alerjisi vardı ve cine asla dokunmazdı.",
+  "evidenceNotes": [
+    "Kanıt A — Bakım Kaydı #77: Silver Orchid'in yük asansörünün 22:15'ten 00:00'a kadar çalışmadığını ve asma kilitli olduğunu doğrular. Çatı katından inen herkes Vance'in ofisinin önünden geçen ana merdiveni kullanmak zorundaydı.",
+    "Kanıt B — Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Tıbbi kayıtlar Julian Vance'in ağır bir ardıç alerjisi olduğunu ve cine asla dokunmadığını doğruluyor.",
+    "Kanıt C — Kule Telemetrisi ve Kapıcı İfadesi: Evelyn Cross'un telefonu 23:02'de çatı kulesine sinyal verdi; bu, caddenin karşısında olduğu iddiasıyla çelişiyor. Şemsiyesi 23:20'de kupkuruydu.",
+    "Gecenin Zaman Çizelgesi\n21:00: Clara Vane, Julian Vance'le ofisinde sözleşmesi ve şantaj dosyası yüzünden yüksek sesle tartışır.\n22:15: Bina bakımı sarı bir asma kilit asar ve yük asansörünü 00:00'a kadar arızalı olarak kaydeder.\n22:20: Evelyn Cross gümüş rengi trençkotuyla Silver Orchid'e gelir; kapıcıya 100 dolar verip adını konuk listesinden sildirir.\n22:30: Clara Vane ana sahnedeki ikinci setini bitirir ve kulise geçer.\n22:40: Marcus Thorne VIP bar hesabını kapatır ve ortalığı toplamadan önce fişleri cebine indirir.\n22:45–23:15: Cinayet Aralığı. Üst kat koridorundaki güvenlik kamerası görüntüsü otuz dakika boyunca şüpheli biçimde döngüye alınır.\n23:02: Kule telemetrisi, Evelyn Cross'un telefonunu doğrudan çatı kulesinde yakalar.\n23:15: Gece temizlikçisi Julian Vance'in cesedini kilitli ofis kapısının ardında bulur ve 4. Karakol'u arar.\n23:20: Kapıcı, Evelyn Cross'un sağanak yağmura rağmen lobiden tamamen kuru bir şemsiyeyle çıktığını fark eder."
+  ],
+  "offlineQuestions": [
+    {
+      "id": "opening",
+      "question": "Bu gece neredeydin, Marcus? Baştan anlat.",
+      "reply": "VIP hesabını 22:40'ta kapattım. Daha önce Vance'in ofisine İskoç viskisi çıkardım. Kulübü sattığını biliyordum ve nefret ediyordum. 23:00'da ona sek burbonunu götürdüm, telefonda konuştuğunu duydum, yaşıyordu. Sirenler başlayınca arka mutfak kapısından çıktım."
+    },
+    {
+      "id": "timeline",
+      "question": "Geceyi dakika dakika anlat.",
+      "reply": "Erkenden ofisine İskoç viskisi, 22:40'ta hesap kapandı. 23:00'da Vance'e burbon; yaşıyordu, telefondaydı. Sonra sirenler başlayınca arka mutfak kapısından dışarı."
+    },
+    {
+      "id": "motive",
+      "question": "Vance Silver Orchid'i satıyordu. Bu seni nasıl etkiledi?",
+      "reply": "Sattığını biliyordum ve nefret ettim, ahbap. Başka türlüymüş gibi davranmamı isteme."
+    },
+    {
+      "id": "evidence",
+      "question": "Vance'in masasındaki bardakta ne vardı?",
+      "reply": "Sek burbon. Onu 23:00'da kendim doldurdum. Bir adamın kendi kulübünde ne içtiğini bana anlatma."
+    },
+    {
+      "id": "tab",
+      "question": "VIP hesabını 22:40'ta kapattın ve fişleri cebine attın.",
+      "reply": "Hesabı bir barmenin hesap kapattığı gibi kapattım. Fişler kâğıttır, ahbap. Bunu suç yapabilirsen yap."
+    },
+    {
+      "id": "scotch",
+      "question": "Daha önce Vance'in ofisine İskoç viskisi çıkardın. Neden?",
+      "reply": "Akşamın erken saatlerinde bir şişe İskoç viskisi. Barmenler şişe taşır. İşimiz bu."
+    },
+    {
+      "id": "bourbon",
+      "question": "23:00'daki burbonu anlat.",
+      "reply": "Tam 23:00'da. Ona sek burbonunu kendim götürdüm, telefonda konuştuğunu duydum, yaşıyordu."
+    },
+    {
+      "id": "kitchen",
+      "question": "Kulüpten nasıl çıktın?",
+      "reply": "Arka mutfak kapısı, sirenler başlar başlamaz. Başka bir şey yok."
+    },
+    {
+      "id": "staff",
+      "question": "Satış çalışanların geçimini mahvedecekti. Seninkini de mi?",
+      "reply": "Benimkini de, ahbap. Silver Orchid'deki herkes o satışın bedelini ödeyecekti, imzayı atan adam hariç."
+    },
+    {
+      "id": "suits",
+      "question": "Zenginlerden pek hoşlanmıyorsun.",
+      "reply": "Zengin patronlar ve polisler, aynı cins. Parmak şaklatırlar, geri kalanımız zıplar."
+    },
+    {
+      "id": "elevator",
+      "question": "Yük asansörü 22:15'ten beri asma kilitliydi. Bir şey fark ettin mi?",
+      "reply": "Asansörler bakımcıların işi, barın değil."
+    },
+    {
+      "id": "ping",
+      "question": "23:02'de bir telefon çatı kulesine sinyal verdi. Kimin?",
+      "reply": "Ben içki dolduruyorum, dedektif. Telefon takip etmem."
+    },
+    {
+      "id": "confront",
+      "question": "Vance'in masasındaki bardakta erimiş buz ve cin vardı. Ardıç alerjisi vardı ve cine hiç dokunmazdı. Peki ona ne servis ettin?",
+      "reply": "Zenginler önlerine ne konursa onu içer. Hem o bardağa başka biri dokunmuş, ahbap. Ben burbon servis ettim."
+    }
+  ],
+  "offlineHints": [
+    "İçkileri o dolduruyor, evlat. Kim ne içti, ne zaman, sor ona.",
+    "Barmenler her bardağı hatırlar. Vance'e servis ettiği son bardağı anlattır ona.",
+    "Bardak raporunu oku, evlat, sonra onun ne doldurduğunu söylediğini düşün."
+  ],
+  "accusationOptions": [
+    "Bakım Kaydı #77: yük asansörü 22:15'ten 00:00'a kadar çalışmıyordu ve asma kilitliydi.",
+    "Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Vance cine asla dokunmazdı.",
+    "Kule Telemetrisi ve Kapıcı İfadesi: bir telefon 23:02'de çatı kulesine sinyal verdi ve bir şemsiye 23:20'de kupkuruydu."
+  ],
+  "acceptedKeywords": [
+    "burbon değil cin",
+    "burbon değil cindi",
+    "burbon yerine cin",
+    "burbon yerine cindi",
+    "bardakta cin",
+    "bardaktaki cin",
+    "bardağın içinde cin",
+    "bardak cin doluydu"
+  ],
+  "winEpilogue": "Marcus Thorne'un burbon hikâyesi çöktü: bardakta cin vardı. Kulüp el değiştirmeden önce VIP kasasından son gecenin hasılatını aşırdığını örtmek için 23:00'daki ziyareti uydurmuştu. Yalan ortaya çıktı ama gerçek katil hâlâ dışarıda.",
+  "loseEpilogue": "Bu kanıt onun hikâyesini çürütmüyor. Marcus Thorne'un avukatı kapıyı açıp dalıyor, sorgu bitiyor ve Marcus 4. Karakol'dan çıkıp gidiyor."
+}

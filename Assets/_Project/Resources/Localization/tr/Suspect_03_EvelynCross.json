@@ -1,0 +1,118 @@
+{
+  "role": "Rakip Yatırımcı",
+  "caseFileSummary": "DAVA DOSYASI #409-B — \"Gece Yarısı Şarkısı\"\n\nKurban: Julian Vance (48), acımasız emlak patronu, Silver Orchid Club'ın sessiz sahibi ve rahatsız edici sırların koleksiyoncusu. Vespera'da batmakta olan işletmeleri satın alıp şantajla rakiplerini şehirden sürmesiyle tanınır.\n\nÖlüm Nedeni ve Saati: 23:15'te, kilitli üst kat ofisinde masasının arkasında yığılmış halde bulundu. Ölüm nedeni: kafatasının arkasına inen tek bir künt darbe. Silah, çatı katındaki depo girintisinden alınan ağır bir pirinç mikrofon standı. Sağ elinin yanında yarı erimiş bir bardak cin duruyordu.\n\nCinayet Nedeni: O akşam erken saatlerde Vance, Silver Orchid'in tapusunu isimsiz bir yurt dışı alıcıya devretti. Böylece rakip bir yatırımcıyı kazıkladı, sadık çalışanlarının ekmeğini elinden aldı ve gece yarısından önce şantaj dosyalarının defterini teslim edeceğine söz verdi. 22:45 ile 23:15 arasında üst kat koridorunda ve yakınında üç kişi görüldü.\n\n5 Dakikalık Avukat Saati: Üç şüphelinin de güçlü avukatları fırtınanın içinden 4. Karakol'a koşuyor. Nöbetçi çavuş, her sorgu için tam 300 saniye (5 dakika) veriyor. Sonra avukat kapıyı yarıp içeri dalıyor ve görüşmeyi bitiriyor.\n\nŞüpheli: Evelyn Cross, \"Buz Kraliçesi\", Rakip Yatırımcı.",
+  "hiddenContradiction": "Evelyn Cross, 22:45'ten 23:15'e kadar caddenin karşısında park halindeki arabasında, sağanak yağmurda telefon görüşmeleri yaptığına yemin ediyor. Oysa Kanıt C, telefonunun 23:02'de çatı kulesine sinyal verdiğini ve şemsiyesinin 23:20'de kupkuru olduğunu gösteriyor.",
+  "evidenceNotes": [
+    "Kanıt A — Bakım Kaydı #77: Silver Orchid'in yük asansörünün 22:15'ten 00:00'a kadar çalışmadığını ve asma kilitli olduğunu doğrular. Çatı katından inen herkes Vance'in ofisinin önünden geçen ana merdiveni kullanmak zorundaydı.",
+    "Kanıt B — Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Tıbbi kayıtlar Julian Vance'in ağır bir ardıç alerjisi olduğunu ve cine asla dokunmadığını doğruluyor.",
+    "Kanıt C — Kule Telemetrisi ve Kapıcı İfadesi: Evelyn Cross'un telefonu 23:02'de çatı kulesine sinyal verdi; bu, caddenin karşısında olduğu iddiasıyla çelişiyor. Şemsiyesi 23:20'de kupkuruydu.",
+    "Gecenin Zaman Çizelgesi\n21:00: Clara Vane, Julian Vance'le ofisinde sözleşmesi ve şantaj dosyası yüzünden yüksek sesle tartışır.\n22:15: Bina bakımı sarı bir asma kilit asar ve yük asansörünü 00:00'a kadar arızalı olarak kaydeder.\n22:20: Evelyn Cross gümüş rengi trençkotuyla Silver Orchid'e gelir; kapıcıya 100 dolar verip adını konuk listesinden sildirir.\n22:30: Clara Vane ana sahnedeki ikinci setini bitirir ve kulise geçer.\n22:40: Marcus Thorne VIP bar hesabını kapatır ve ortalığı toplamadan önce fişleri cebine indirir.\n22:45–23:15: Cinayet Aralığı. Üst kat koridorundaki güvenlik kamerası görüntüsü otuz dakika boyunca şüpheli biçimde döngüye alınır.\n23:02: Kule telemetrisi, Evelyn Cross'un telefonunu doğrudan çatı kulesinde yakalar.\n23:15: Gece temizlikçisi Julian Vance'in cesedini kilitli ofis kapısının ardında bulur ve 4. Karakol'u arar.\n23:20: Kapıcı, Evelyn Cross'un sağanak yağmura rağmen lobiden tamamen kuru bir şemsiyeyle çıktığını fark eder."
+  ],
+  "offlineQuestions": [
+    {
+      "id": "opening",
+      "question": "Bu gece neredeydiniz, Bayan Cross? Baştan anlatın.",
+      "reply": "22:20'de gümüş rengi bir trençkotla geldim. Vance'le koridorda evraklar hakkında konuştum, kameraların döngüye alındığını biliyordum ve adımı listeden çıkarması için kapıcıya 100 dolar ödedim. 22:45'ten 23:15'e kadar caddenin karşısında park halindeki arabamda oturup sağanak yağmurda telefon görüşmeleri yaptım."
+    },
+    {
+      "id": "timeline",
+      "question": "Zaman çizelgenizi dakika dakika verin.",
+      "reply": "22:20'de gelirim, Vance'le koridorda kısaca konuşurum. Sonra caddenin karşısındaki arabam, 22:45'ten 23:15'e kadar, telefon görüşmeleri ve yağmur. Saatinize bakın, dedektif."
+    },
+    {
+      "id": "motive",
+      "question": "Vance bu gece rakip bir yatırımcıyı kazıkladı. O siz miydiniz?",
+      "reply": "Bay Vance'le işlerim avukatımın konusu, dedektif. Avukatım gelince sorarsınız."
+    },
+    {
+      "id": "evidence",
+      "question": "Üst kat kameraları otuz dakika döngüye alınmıştı. Biliyor muydunuz?",
+      "reply": "Kameralar düzenli döngüye alınırdı, evet. Biliyordum. Bu hiçbir şeyi kanıtlamaz, dedektif."
+    },
+    {
+      "id": "trench",
+      "question": "22:20'de gümüş rengi trençkot. Akılda kalıcısınız.",
+      "reply": "O bir palto, dedektif, itiraf değil. Canımın istediğini giyerim."
+    },
+    {
+      "id": "doorman",
+      "question": "Adınızı atlaması için kapıcıya 100 dolar ödediniz.",
+      "reply": "Gizlilik için yüz dolar. Gizlilik suç değildir, dedektif."
+    },
+    {
+      "id": "hallway",
+      "question": "Koridorda Vance'le birbirinize ne söylediniz?",
+      "reply": "Son evraklar, kısaca. Fazlası için avukatımla konuşabilirsiniz."
+    },
+    {
+      "id": "watch",
+      "question": "Sürekli saatinize bakıyorsunuz.",
+      "reply": "Beş dakika, dedektif. Sizin saatiniz işliyor. Benimki yalnızca doğru."
+    },
+    {
+      "id": "car",
+      "question": "22:45 ile 23:15 arasında tam olarak neredeydiniz?",
+      "reply": "Caddenin karşısında park halindeki arabamda, telefon görüşmeleri yapıyordum. O sağanakta bulunabilecek tek medeni yer orasıydı."
+    },
+    {
+      "id": "rain",
+      "question": "Dışarıda hava nasıldı?",
+      "reply": "Sağanak. Hava durumu da mı suç artık? Avukatım başka neler soracağınızı duymak isteyecek."
+    },
+    {
+      "id": "elevator",
+      "question": "Yük asansörü 22:15'ten beri asma kilitliydi.",
+      "reply": "Yük asansörleri binanın meselesi, dedektif, benim değil."
+    },
+    {
+      "id": "glass",
+      "question": "Vance'in elinin yanında bir bardak cin vardı. Diyeceğiniz var mı?",
+      "reply": "Bay Vance'in ne içtiği beni ilgilendirmez."
+    },
+    {
+      "id": "confront",
+      "question": "Telefonunuz 23:02'de çatı kulesine sinyal verdi ve şemsiyeniz 23:20'de kupkuruydu. Hâlâ o arabada mıydınız?",
+      "reply": "Telemetri güvenilmezdir, bir kapıcının hafızası da. Avukatım gelir gelmez çıkıp gideceğim."
+    }
+  ],
+  "offlineHints": [
+    "O saate sanki ona borcu varmış gibi bakıyor. Nerede beklediğini netleştir, evlat.",
+    "Yağmur yalancıyı dikkatsiz yapar, evlat. O gece orada hava nasıldı, sor ona.",
+    "Telefon kayıtları ve kapıcı yalan söylemez, evlat. Hikâyesini onlarla yüz yüze getir."
+  ],
+  "accusationOptions": [
+    "Bakım Kaydı #77: yük asansörü 22:15'ten 00:00'a kadar çalışmıyordu ve asma kilitliydi.",
+    "Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Vance cine asla dokunmazdı.",
+    "Kule Telemetrisi ve Kapıcı İfadesi: bir telefon 23:02'de çatı kulesine sinyal verdi ve bir şemsiye 23:20'de kupkuruydu."
+  ],
+  "acceptedKeywords": [
+    "çatı kulesine sinyal verdi",
+    "çatı kulesine sinyal vermiş",
+    "çatı kulesine sinyal verdiğini",
+    "çatı kulesinden sinyal verdi",
+    "çatı kulesine bağlandı",
+    "çatı kulesine bağlandığını",
+    "şemsiyesi kuruydu",
+    "şemsiyesi kupkuruydu",
+    "şemsiye kuruydu",
+    "şemsiye kupkuruydu",
+    "şemsiyesi kuru",
+    "şemsiyesi kupkuru",
+    "şemsiyesinin kuru olduğunu",
+    "şemsiyesinin kupkuru olduğunu",
+    "kuru şemsiye",
+    "kupkuru şemsiye",
+    "arabada değildi",
+    "arabasında değildi",
+    "arabada olmadığını",
+    "arabasında olmadığını",
+    "arabada yoktu",
+    "arabasında yoktu",
+    "arabada değil",
+    "arabasında değil",
+    "caddenin karşısında değildi",
+    "caddenin karşısında olmadığını"
+  ],
+  "winEpilogue": "Evelyn Cross'un hikâyesi çöktü. Telefonu 23:02'de çatı kulesine sinyal verdi, şemsiyesi 23:20'de kupkuruydu. Kameraların döngüye alındığını biliyordu ve konuk listesinden silinmek için kapıcıya para vermişti. Julian Vance'in katilini yakaladın.",
+  "loseEpilogue": "Bu kanıt onun hikâyesini çürütmüyor. Evelyn Cross'un avukatı geliyor, sorgu bitiyor ve Evelyn 4. Karakol'dan çıkıp gidiyor."
+}

@@ -24,7 +24,13 @@ Screens: the main menu has START, HOW TO PLAY, CREDITS and QUIT. The pause menu 
 
 Controls: Enter sends, 1-9 picks a prepared question (offline mode), Esc closes a window or pauses, M turns sound on or off.
 
-## Run it on a clean PC
+## Play the Windows build
+
+1. Extract the build zip.
+2. Run `TruthOrLiesNoir.exe`.
+3. Optional, for AI mode: the zip contains no API key. Get your own free key at https://aistudio.google.com/apikey and put an `openai_config.json` file next to `TruthOrLiesNoir.exe` (see "AI setup" below). Without a key the game plays in offline mode.
+
+## Run it from source on a clean PC
 
 1. Install [Unity Hub](https://unity.com/download) and then Unity **6000.3.27f2** (Unity 6.3 LTS). The only packages are Unity's built-in modules and `com.unity.ugui` 2.0.0 (uGUI and TextMeshPro). Nothing else to install.
 2. Clone the repository (the URL really ends with a dot before `.git`):
@@ -36,7 +42,7 @@ Controls: Enter sends, 1-9 picks a prepared question (offline mode), Esc closes 
 4. Open `Assets/_Project/Scenes/Main_Interrogation.unity` and press Play. The game works now, with prepared questions (see the next section).
 5. For the AI mode, add a key as described below.
 
-To make your own Windows build use *File, Build Profiles, Windows, Build*. The scene is already in the build list. A Windows build exists. An AI test agent played it with real mouse and keyboard at 1920x1080 and 1366x768 (offline mode only) and found no blocking error; no team member has played it yet. The build zip is a separate deliverable.
+To make your own Windows build use *File, Build Profiles, Windows, Build*. The scene is already in the build list. The build zip is a separate deliverable. The Windows build compiled with 0 errors. An AI test agent played it offline with real mouse and keyboard at 1920x1080 and 1366x768 and found no blocking error.
 
 ## The AI feature
 
@@ -49,7 +55,20 @@ The suspects, the partner's hints and the judge who decides whether an accusatio
 | Settings file | `openai_config.json` next to the game (in the Unity editor: the project root) |
 | Fallback | environment variable `OPENAI_API_KEY` |
 
-**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder `YOUR_KEY_HERE` in `apiKey` with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. An optional `fallbackModel` field names a second model that is used when the first one runs out of quota (HTTP 429), for example `gemini-4-hydrogen` with `gemini-4-helium`. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
+**AI setup with a free Google Gemini key.** Get a key at https://aistudio.google.com/apikey, then create `openai_config.json` with:
+
+```json
+{
+  "apiKey": "YOUR_KEY_HERE",
+  "model": "gemini-3.5-flash-lite",
+  "fallbackModel": "gemini-3.5-flash",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+}
+```
+
+For the Windows build the file goes next to `TruthOrLiesNoir.exe`; in the Unity editor it goes in the project root.
+
+**Setup.** Copy `openai_config.example.json` to `openai_config.json` and replace the placeholder `YOUR_KEY_HERE` in `apiKey` with your own key. You may also change `model` and `endpoint` to another OpenAI-compatible service. An optional `fallbackModel` field names a second model that is used when the first one runs out of quota (HTTP 429), for example `gemini-3.5-flash-lite` with `gemini-3.5-flash`. The file is listed in `.gitignore` and is never committed. The key is never written to the log. Instead of the file you can set the `OPENAI_API_KEY` environment variable.
 
 ```json
 {
@@ -61,22 +80,24 @@ The suspects, the partner's hints and the judge who decides whether an accusatio
 
 **Safety net.** If there is no key, or a suspect or judge call fails, the round becomes an *offline round* (if only a partner hint fails, a prepared note is shown and the round stays online): the game uses 13 prepared questions per suspect, prepared partner hints and evidence cards, so it can always be played to the end. Waiting is capped: the player never waits longer than 15 seconds for the model, one slow-down reply (HTTP 429 or 503) is retried once after 3 seconds, and the lawyer's clock stops while the game waits for the suspect or the judge. Prepared (offline) answers are marked on screen and are not presented as AI.
 
-**What we tested.** The online flow was tested with a free Google Gemini key through the same interface, and with a mock server. We have **not** yet tried a full round of the new case against the default model (the quota ran out on 21 December), so response time and cost per round are **not measured yet**. The Windows build was tested in offline mode only.
+**What we tested (22 December 2026).** A team member played one full online round on the Windows build (suspect Marcus Thorne, won) on the Google Gemini free tier with `gemini-3.5-flash-lite`. The five calls (3 questions, 1 partner hint, 1 judge) took 898, 1488, 594, 4241 and 526 ms (average about 1.5 s) and used 2905 input and 148 output tokens in total. Nothing was paid. This is a single round, a small sample. The default OpenAI model was not measured. Earlier attempts that night fell back to offline mode because the free daily quota of one model (20 requests) was used up and another model timed out.
+
+Automated flow tests in the Unity editor: 882 checks passed, 0 failed (460 at 1366x768 including a mock online server, 422 at 1920x1080).
 
 ## Unity version and packages
 
 - Unity **6000.3.27f2** (Unity 6.3 LTS), 2D project, Built-in render pipeline.
 - Packages: Unity built-in modules, `com.unity.ugui` 2.0.0 (uGUI, TextMeshPro).
-- Namespace `GameStudio`. About 7,500 lines of C# in the project scripts.
-- Interface languages: English (default) and Turkish. The EN / TR button switches the interface, the case text, the prepared questions and answers, and the hints. In the online mode the model is asked to answer in the chosen language; live Turkish answers are not tested yet.
+- Namespace `GameStudio`. About 8,300 lines of C# in the project scripts.
+- Interface languages: English (default) and Turkish. The EN / TR button switches the interface, the case text, the prepared questions and answers, and the hints. In the online mode the model is asked to answer in the chosen language; live Turkish answers have not been tested in the game.
 
-## Known issues (state on 21 December 2026)
+## Known issues (state on 22 December 2026)
 
-- In Turkish mode a live AI suspect may sometimes answer in English (not tested yet).
+- In Turkish mode a live AI suspect may sometimes answer in English (live Turkish answers have not been tested).
 - The LIE EXPOSED and CASE CLOSED result screens show the same subtitle.
 - The game pauses when its window loses focus.
-- **Not tested yet:** a round of the new case against a real model (response time and cost are not measured), the sounds on real speakers, and play by people outside the team.
-- Of Raşit's 20 sound files, 10 are used in the game; four more sounds are made in code. The source and licence of Raşit's files have not been stated yet.
+- Online play has been measured in one round only. No listening check of the sounds has been reported, and nobody outside the team has played it yet. Three Gemini AI agents tried an older offline build on 22 December; they asked for keyboard access to all buttons.
+- Of Raşit's 20 sound files, 10 are used in the game; four more sounds are made in code. The original files are in `Audio_Source/`.
 - The three suspect photos on the cards are AI-generated.
 
 ## AI use in this project
@@ -85,7 +106,7 @@ Most of the game code was written with AI help (Claude; Antigravity for the loca
 
 ## Third-party material
 
-Unity 6 and TextMeshPro (Unity Technologies); Liberation Sans font bundled with TextMeshPro (SIL Open Font License 1.1). The source and licence of the sound files (Raşit) and of the interface artwork (Eren) are still to be stated by their authors. Full table in the final report.
+Unity 6 and TextMeshPro (Unity Technologies); Liberation Sans font bundled with TextMeshPro (SIL Open Font License 1.1); EmojiOne sample sprites included in TextMeshPro Essentials (provided by EmojiOne, https://www.emojione.com/; see their site for licensing terms). The source and licence of the sound files (Raşit) and of the interface artwork (Eren) are not documented in this repository.
 
 ## More documents
 

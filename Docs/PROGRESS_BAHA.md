@@ -39,7 +39,7 @@ Status marks: `[ ]` not started · `[~]` in progress · `[x]` done
 
 - [x] `SuspectProfile` / `PartnerProfile` ScriptableObjects (code written, tried in Unity)
 - [x] Random suspect selection, conversation history (code written, tried in Unity)
-- [~] Trial with the temporary `Suspect_TEST`; Efe's three suspects were moved into the game on 21 December, offline rounds passed; a full round with real AI is pending
+- [~] Trial with the temporary `Suspect_TEST`; Efe's three suspects were moved into the game on 21 December, offline rounds passed; one full online round was played on 22 December
 
 ## 5. Accusation check (Phase 1)
 
@@ -58,7 +58,7 @@ Status marks: `[ ]` not started · `[~]` in progress · `[x]` done
 ## 8. Submission
 
 - [ ] Feature freeze, bug fixing
-- [ ] Windows build (the key file is placed into the build folder by hand, it does not go into the repo)
+- [x] Windows build (the key file is placed into the build folder by hand, it does not go into the repo)
 - [ ] Trial on a clean computer, submission to Uzem
 
 ## Log

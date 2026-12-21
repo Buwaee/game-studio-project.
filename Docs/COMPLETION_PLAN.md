@@ -33,7 +33,7 @@ So the offline dialogue mode, described as a "backup" in the GDD, counts as requ
 5. [~] Audio (written, compiled; not listened to): ambience and effects (sounds made in code if there is no file), volume setting
 6. [~] Visuals (placeholders drawn in code are ready; real portraits and background awaited): background and portraits (silhouettes drawn in code until they arrive)
 7. [~] Play Mode trial: a full offline round was done (21 December, three suspects); a full online round could not be done (the AI service did not answer)
-8. [ ] Windows build, trial in a clean folder, submission note
+8. [~] Windows build (done, 0 errors; one online round played on 22 December), trial in a clean folder, submission note
 
 ## Log
 

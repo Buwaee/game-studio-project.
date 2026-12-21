@@ -754,16 +754,17 @@ namespace GameStudio
             }
 
             // Yeni mesajdan sonra iki kare boyunca en alta kaydır (düzen bir kare gecikebilir).
+            // Tüm tuvalleri değil yalnızca değişen içeriğin düzenini yenile.
             if (chatScrollFrames > 0)
             {
                 chatScrollFrames--;
-                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(chatContent);
                 chatScroll.verticalNormalizedPosition = 0f;
             }
             if (hintScrollFrames > 0)
             {
                 hintScrollFrames--;
-                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(hintsContent);
                 hintsScroll.verticalNormalizedPosition = 0f;
             }
         }
@@ -923,6 +924,7 @@ namespace GameStudio
             suspectPanel.offsetMax = new Vector2(-Margin, -panelsTop);
             LayoutPortrait(suspectPanel.rect.height); // tuval boyutu henüz yoksa LateUpdate düzeltir
             chatScrollFrames = 2;
+            hintScrollFrames = 2;
         }
 
         // Portre, ad/rol/ruh hâli sütununa en az InfoMinHeight bırakacak şekilde küçülür (4:5 oran korunur),

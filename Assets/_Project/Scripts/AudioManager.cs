@@ -110,6 +110,8 @@ namespace GameStudio
         private SuspectMood mood = SuspectMood.Calm;
         private float lastAccuseTime = -10f;
         private Coroutine pendingResult;
+        private Coroutine clipWarmupRoutine;
+        private bool allClipsLoaded;
 
         // Sahnede GameManager varsa ve AudioManager yoksa kendini kurar.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -153,7 +155,14 @@ namespace GameStudio
 
         private void OnEnable()
         {
-            if (Instance != this || gameManager == null || subscribed)
+            if (Instance != this)
+            {
+                return;
+            }
+
+            StartClipWarmupIfNeeded();
+
+            if (gameManager == null || subscribed)
             {
                 return;
             }
@@ -180,6 +189,13 @@ namespace GameStudio
 
         private void OnDisable()
         {
+            // Yalnız bileşen kapatılınca (enabled = false) coroutine durmaz; tekrar açılınca çift hazırlık olmasın diye durdur.
+            if (clipWarmupRoutine != null)
+            {
+                StopCoroutine(clipWarmupRoutine);
+                clipWarmupRoutine = null;
+            }
+
             if (!subscribed || gameManager == null)
             {
                 subscribed = false;
@@ -232,9 +248,16 @@ namespace GameStudio
             float tensionTarget = interrogating ? tensionLevel * MoodFactor(mood) : 0f;
             tensionSource.volume = Mathf.MoveTowards(tensionSource.volume, tensionTarget,
                 tensionLevel / Mathf.Max(0.01f, tensionFade) * dt);
-            if (tensionTarget > 0f && !tensionSource.isPlaying)
+            if (tensionTarget > 0f)
             {
-                tensionSource.Play();
+                if (tensionSource.clip == null)
+                {
+                    EnsureTensionClip();
+                }
+                if (!tensionSource.isPlaying && tensionSource.clip != null)
+                {
+                    tensionSource.Play();
+                }
             }
             else if (tensionTarget <= 0f && tensionSource.isPlaying && tensionSource.volume <= 0.0001f)
             {
@@ -242,7 +265,7 @@ namespace GameStudio
             }
 
             // Saat: sorgu sürerken ve sayaç akarken (Busy'de sayaç durur, tik tak da durur).
-            if (interrogating && !busy && tickClip != null)
+            if (interrogating && !busy)
             {
                 tickTimer += Time.deltaTime;
                 float interval = finalPhase ? tickIntervalFinal : tickInterval;
@@ -250,9 +273,13 @@ namespace GameStudio
                 {
                     tickTimer -= interval;
                     if (tickTimer > interval) tickTimer = 0f; // uzun takılmadan sonra üst üste çalmasın
-                    tickSource.pitch = tock ? 0.82f : 1f;
-                    tickSource.PlayOneShot(tickClip, finalPhase ? tickLevelFinal : tickLevel);
-                    tock = !tock;
+                    AudioClip clip = EnsureClip(ref tickClip, "sfx_tick", AudioSynth.Tick);
+                    if (clip != null)
+                    {
+                        tickSource.pitch = tock ? 0.82f : 1f;
+                        tickSource.PlayOneShot(clip, finalPhase ? tickLevelFinal : tickLevel);
+                        tock = !tock;
+                    }
                 }
             }
         }
@@ -302,29 +329,29 @@ namespace GameStudio
             if (finalPhase && remaining > 0f && !warningPlayed)
             {
                 warningPlayed = true;
-                PlaySfx(warningClip, 0.6f);
+                PlaySfx(EnsureClip(ref warningClip, "sfx_warning", AudioSynth.Warning), 0.6f);
             }
         }
 
         private void OnPlayerMessage(string text)
         {
-            PlaySfx(messageClip, 0.45f);
+            PlaySfx(EnsureClip(ref messageClip, "sfx_message", AudioSynth.Typewriter), 0.45f);
         }
 
         private void OnPlayerAccusation(string text)
         {
             lastAccuseTime = Time.unscaledTime;
-            PlaySfx(accuseClip, 0.75f);
+            PlaySfx(EnsureClip(ref accuseClip, "sfx_accuse", AudioSynth.Accuse), 0.75f);
         }
 
         private void OnSuspectReply(string text)
         {
-            PlaySfx(replyClip, 0.35f);
+            PlaySfx(EnsureClip(ref replyClip, "sfx_reply", AudioSynth.Reply), 0.35f);
         }
 
         private void OnPartnerHint(string text)
         {
-            PlaySfx(hintClip, 0.5f);
+            PlaySfx(EnsureClip(ref hintClip, "sfx_hint", AudioSynth.Hint), 0.5f);
         }
 
         private void OnBusy(bool value)
@@ -334,7 +361,7 @@ namespace GameStudio
 
         private void OnError(string message)
         {
-            PlaySfx(errorClip, 0.4f);
+            PlaySfx(EnsureClip(ref errorClip, "sfx_error", AudioSynth.Error), 0.4f);
         }
 
         private void OnMoodChanged(SuspectMood newMood)
@@ -344,30 +371,32 @@ namespace GameStudio
 
             if (becameRattled && gameManager != null && gameManager.CurrentState == GameState.Interrogating)
             {
-                PlaySfx(rattledClip, 0.55f);
+                PlaySfx(EnsureClip(ref rattledClip, "sfx_rattled", AudioSynth.Rattled), 0.55f);
             }
         }
 
         private void OnGameOver(bool won, GameOverReason reason)
         {
             interrogating = false;
-            AudioClip clip = won ? winClip : loseClip;
 
             // Suçlama vuruşu az önce çaldıysa sonuç onun üstüne binmesin.
             float sinceAccuse = Time.unscaledTime - lastAccuseTime;
             float delay = sinceAccuse < 0.45f ? 0.45f - sinceAccuse : 0f;
 
             StopPendingResult();
-            pendingResult = StartCoroutine(PlayResult(clip, delay));
+            pendingResult = StartCoroutine(PlayResult(won, delay));
         }
 
-        private IEnumerator PlayResult(AudioClip clip, float delay)
+        private IEnumerator PlayResult(bool won, float delay)
         {
             if (delay > 0f)
             {
                 yield return new WaitForSecondsRealtime(delay);
             }
             pendingResult = null;
+            AudioClip clip = won
+                ? EnsureClip(ref winClip, "sfx_win", AudioSynth.Win)
+                : EnsureClip(ref loseClip, "sfx_lose", AudioSynth.Lose);
             PlaySfx(clip, 0.65f);
         }
 
@@ -407,18 +436,60 @@ namespace GameStudio
 
         private void LoadClips()
         {
+            // Açılış karesinde yalnız ortam sesi hazırlanır; kalan 11 klip sonraki karelerde tek tek üretilir.
             ambientClip = LoadOrSynth("ambient_room", AudioSynth.AmbientRoom);
-            tensionClip = LoadOrSynth("music_tension", AudioSynth.Tension);
-            tickClip = LoadOrSynth("sfx_tick", AudioSynth.Tick);
-            messageClip = LoadOrSynth("sfx_message", AudioSynth.Typewriter);
-            replyClip = LoadOrSynth("sfx_reply", AudioSynth.Reply);
-            hintClip = LoadOrSynth("sfx_hint", AudioSynth.Hint);
-            accuseClip = LoadOrSynth("sfx_accuse", AudioSynth.Accuse);
-            rattledClip = LoadOrSynth("sfx_rattled", AudioSynth.Rattled);
-            warningClip = LoadOrSynth("sfx_warning", AudioSynth.Warning);
-            winClip = LoadOrSynth("sfx_win", AudioSynth.Win);
-            loseClip = LoadOrSynth("sfx_lose", AudioSynth.Lose);
-            errorClip = LoadOrSynth("sfx_error", AudioSynth.Error);
+        }
+
+        private void StartClipWarmupIfNeeded()
+        {
+            if (allClipsLoaded || clipWarmupRoutine != null || !isActiveAndEnabled)
+            {
+                return;
+            }
+            clipWarmupRoutine = StartCoroutine(WarmupClipsRoutine());
+        }
+
+        // Kalan 11 klibi kare başına en çok bir tane olacak şekilde hazırlar.
+        // Herhangi biri daha erken gerekirse EnsureClip o anda üretir; burada tekrar üretilmez.
+        private IEnumerator WarmupClipsRoutine()
+        {
+            yield return null;
+
+            if (tickClip == null) { EnsureClip(ref tickClip, "sfx_tick", AudioSynth.Tick); yield return null; }
+            if (tensionClip == null) { EnsureTensionClip(); yield return null; }
+            if (messageClip == null) { EnsureClip(ref messageClip, "sfx_message", AudioSynth.Typewriter); yield return null; }
+            if (replyClip == null) { EnsureClip(ref replyClip, "sfx_reply", AudioSynth.Reply); yield return null; }
+            if (hintClip == null) { EnsureClip(ref hintClip, "sfx_hint", AudioSynth.Hint); yield return null; }
+            if (accuseClip == null) { EnsureClip(ref accuseClip, "sfx_accuse", AudioSynth.Accuse); yield return null; }
+            if (rattledClip == null) { EnsureClip(ref rattledClip, "sfx_rattled", AudioSynth.Rattled); yield return null; }
+            if (warningClip == null) { EnsureClip(ref warningClip, "sfx_warning", AudioSynth.Warning); yield return null; }
+            if (errorClip == null) { EnsureClip(ref errorClip, "sfx_error", AudioSynth.Error); yield return null; }
+            if (winClip == null) { EnsureClip(ref winClip, "sfx_win", AudioSynth.Win); yield return null; }
+            if (loseClip == null) { EnsureClip(ref loseClip, "sfx_lose", AudioSynth.Lose); }
+
+            allClipsLoaded = true;
+            clipWarmupRoutine = null;
+        }
+
+        // Klip henüz hazır değilse o anda yükler/üretir; aynı klip iki kez üretilmez.
+        private AudioClip EnsureClip(ref AudioClip field, string clipName, System.Func<float[]> synth)
+        {
+            if (field == null)
+            {
+                field = LoadOrSynth(clipName, synth);
+            }
+            return field;
+        }
+
+        // Gergin fon klibini hazırlar ve kaynağa bağlar (sorgu erken başlasa da çalsın diye).
+        private AudioClip EnsureTensionClip()
+        {
+            EnsureClip(ref tensionClip, "music_tension", AudioSynth.Tension);
+            if (tensionSource != null && tensionSource.clip != tensionClip)
+            {
+                tensionSource.clip = tensionClip;
+            }
+            return tensionClip;
         }
 
         // Önce Resources/Audio/<ad> dosyası; yoksa kodla üretilen klip.

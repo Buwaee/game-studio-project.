@@ -208,7 +208,7 @@ namespace GameStudio
                 sb.AppendLine();
             }
 
-            sb.Append("Give the detective ONE short, subtle hint (one or two sentences) about what to dig into next. ");
+            sb.Append("Give the detective ONE short, subtle hint, under 20 words, about what to dig into next. ");
             sb.Append("Never state the contradiction or the answer directly. Stay in character.");
 
             List<ChatMessage> messages = new List<ChatMessage>();

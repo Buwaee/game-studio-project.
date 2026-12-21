@@ -80,6 +80,17 @@ namespace GameStudio
         [Tooltip("accusationOptions içinde doğru seçeneğin sırası (0'dan başlar).")]
         public int correctAccusationIndex;
 
+        [Tooltip("Bu şüpheli gerçek katil mi? Yalnız sonuç ekranının başlığını belirler: katilse CASE CLOSED, değilse LIE EXPOSED.")]
+        public bool isKiller;
+
+        [Tooltip("Doğru suçlamadan sonra sonuç ekranında gövdenin en üstünde gösterilen kapanış metni (en çok 60 kelime). Boşsa gösterilmez.")]
+        [TextArea(2, 6)]
+        public string winEpilogue;
+
+        [Tooltip("Yanlış suçlamadan sonra sonuç ekranında gövdenin en üstünde gösterilen kapanış metni (en çok 45 kelime). Boşsa gösterilmez. Süre bitince hiçbir kapanış metni gösterilmez.")]
+        [TextArea(2, 6)]
+        public string loseEpilogue;
+
 #if UNITY_EDITOR
         // Yalnız editörde: asset kaydedilince/değişince veri hatalarını Console'a uyarı olarak yazar.
         private void OnValidate()

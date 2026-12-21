@@ -24,6 +24,8 @@ namespace GameStudio
         private const float BottomBarOnline = 150f;
         private const float BottomBarOffline = 330f;
         private const float PartnerWidth = 430f;
+        private const float PartnerNameHeight = 76f;                 // ortak adı: en çok iki satır
+        private const float PartnerNameShift = PartnerNameHeight - 40f; // eski tek satırlık ada göre aşağı kayma
         private const float Gap = 16f;
         private const float PortraitWidth = 256f;   // portre sütununun genişliği (en büyük portre)
         private const float PortraitHeight = 320f;  // en büyük portre yüksekliği (4:5)
@@ -50,15 +52,15 @@ namespace GameStudio
         private const string RulesText = "You have 5 minutes before the lawyer arrives. Find the one lie and call it out. A wrong accusation ends the interview.";
         private const string NoApiText = "No line to headquarters: this interrogation will be played with prepared questions.";
         private const string NoApiNoQuestionsText = "No connection and no prepared questions for this suspect. Add an API key to play.";
-        private const string PartnerWaitingText = "Your partner is watching the suspect through the glass. Notes will come in as the interview goes on.";
+        private const string PartnerWaitingText = "Your partner leans against the wall, watching the suspect. Notes will come in as the interview goes on.";
         private const string NoChoicesText = "No more questions. Make your accusation.";
         private const string AccusePromptText = "State the lie: what did the suspect claim, and what proves it false?";
-        private const string AccuseOptionsPromptText = "Pick the lie you will put on the record.";
+        private const string AccuseOptionsPromptText = "Pick the evidence that breaks the suspect's story.";
         private const string AccuseWarningText = "Think it through. A wrong accusation ends the interview.";
         private const string WeighingText = "The captain is weighing your accusation";
         private const string WaitSuspectText = "Wait for the suspect to finish answering.";
         private const string ClockRunningText = "The clock is still running.";
-        private const string InterviewStartText = "The suspect is seated. The lawyer is on his way.";
+        private const string InterviewStartText = "The suspect is seated. The lawyer is on the way.";
 
         private enum ChatKind { Detective, Suspect, Accusation, System, Error }
 
@@ -162,6 +164,7 @@ namespace GameStudio
         // ---- Sonuç ekranı ----
         private TextMeshProUGUI resultTitle;
         private TextMeshProUGUI resultSubtitle;
+        private TextMeshProUGUI resultEpilogue; // gövdenin en üstü; boşsa ya da süre bittiyse gizli
         private TextMeshProUGUI resultLie;
         private TextMeshProUGUI resultCallHeading;
         private TextMeshProUGUI resultCall;
@@ -1175,12 +1178,26 @@ namespace GameStudio
                     : GameOverReason.WrongAccusation;
             }
 
+            SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
+
+            // Kapanış metni: doğru suçlamada winEpilogue, yanlışta loseEpilogue; süre bittiyse ya da metin boşsa gizli.
+            string epilogue = "";
+            if (s != null)
+            {
+                if (why == GameOverReason.CorrectAccusation) epilogue = s.winEpilogue;
+                else if (why == GameOverReason.WrongAccusation) epilogue = s.loseEpilogue;
+            }
+            bool hasEpilogue = !string.IsNullOrWhiteSpace(epilogue);
+            resultEpilogue.gameObject.SetActive(hasEpilogue);
+            resultEpilogue.text = hasEpilogue ? epilogue.Trim() : "";
+
             switch (why)
             {
                 case GameOverReason.CorrectAccusation:
-                    resultTitle.text = "CASE CLOSED";
+                    // Clara ve Marcus katil değil: yalnız katil yakalanınca "CASE CLOSED", yoksa yalan çökmüştür.
+                    resultTitle.text = s != null && s.isKiller ? "CASE CLOSED" : "LIE EXPOSED";
                     resultTitle.color = NoirArt.Amber;
-                    resultSubtitle.text = "You caught the lie and made it stick. The confession goes on the record.";
+                    resultSubtitle.text = "You caught the lie and made it stick.";
                     break;
                 case GameOverReason.WrongAccusation:
                     resultTitle.text = "WRONG CALL";
@@ -1194,7 +1211,6 @@ namespace GameStudio
                     break;
             }
 
-            SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
             resultLie.text = s != null && !string.IsNullOrWhiteSpace(s.hiddenContradiction)
                 ? s.hiddenContradiction.Trim()
                 : "Not on file.";
@@ -1629,21 +1645,27 @@ namespace GameStudio
             partnerPanel.pivot = new Vector2(0f, 0.5f);
 
             partnerTitle = NoirUI.CreateHeading("PartnerName", partnerPanel, "Partner", 30f, NoirArt.Amber, 8f);
-            partnerTitle.textWrappingMode = TextWrappingModes.NoWrap;
-            partnerTitle.overflowMode = TextOverflowModes.Ellipsis;
-            TopStrip(partnerTitle.rectTransform, 22f, 40f, 24f);
+            // Ortak adı (ör. Det. Arthur "Artie" Miller) uzun: en fazla iki satıra sarılır, sığmazsa 20 puntoya kadar küçülür.
+            // (Yazı tipinde üç nokta karakteri yok; eski NoWrap + Ellipsis adı düz kesiyordu.)
+            partnerTitle.textWrappingMode = TextWrappingModes.Normal;
+            partnerTitle.overflowMode = TextOverflowModes.Truncate;
+            partnerTitle.enableAutoSizing = true;
+            partnerTitle.fontSizeMin = 20f;
+            partnerTitle.fontSizeMax = 30f;
+            TopStrip(partnerTitle.rectTransform, 22f, PartnerNameHeight, 24f);
 
-            TextMeshProUGUI sub = NoirUI.CreateHeading("Sub", partnerPanel, "Notes from behind the glass", 20f, NoirArt.TextDim, 4f, TextAlignmentOptions.TopLeft, false);
-            TopStrip(sub.rectTransform, 64f, 28f, 24f);
+            // Altındaki her şey iki satırlık ad yüksekliği kadar (PartnerNameShift) aşağıdadır.
+            TextMeshProUGUI sub = NoirUI.CreateHeading("Sub", partnerPanel, "Notes from the wall", 20f, NoirArt.TextDim, 4f, TextAlignmentOptions.TopLeft, false);
+            TopStrip(sub.rectTransform, 64f + PartnerNameShift, 28f, 24f);
 
             Image sep = NoirUI.CreateImage("Separator", partnerPanel, NoirArt.AmberFrame);
-            TopStrip(sep.rectTransform, 100f, 2f, 24f);
+            TopStrip(sep.rectTransform, 100f + PartnerNameShift, 2f, 24f);
 
             hintsScroll = NoirUI.CreateScroll("Hints", partnerPanel, 18f, new RectOffset(0, 8, 4, 8), out hintsContent);
-            NoirUI.Stretch((RectTransform)hintsScroll.transform, 24f, 20f, 12f, 116f);
+            NoirUI.Stretch((RectTransform)hintsScroll.transform, 24f, 20f, 12f, 116f + PartnerNameShift);
 
             hintsEmpty = NoirUI.CreateText("Waiting", partnerPanel, PartnerWaitingText, 22f, NoirArt.TextFaint, TextAlignmentOptions.TopLeft, FontStyles.Italic);
-            NoirUI.Stretch(hintsEmpty.rectTransform, 24f, 20f, 24f, 120f);
+            NoirUI.Stretch(hintsEmpty.rectTransform, 24f, 20f, 24f, 120f + PartnerNameShift);
         }
 
         private void BuildSuspectPanel(Transform parent)
@@ -1865,6 +1887,9 @@ namespace GameStudio
             RectTransform content;
             resultScroll = NoirUI.CreateScroll("Body", prt, 10f, new RectOffset(0, 10, 0, 10), out content);
             NoirUI.Stretch((RectTransform)resultScroll.transform, 70f, 210f, 54f, 248f);
+
+            resultEpilogue = NoirUI.CreateText("Epilogue", content, "", 26f, NoirArt.Text);
+            resultEpilogue.margin = new Vector4(0f, 0f, 0f, 18f);
 
             NoirUI.CreateHeading("LieHeading", content, "The lie:", 26f, NoirArt.Amber, 12f);
             resultLie = NoirUI.CreateText("Lie", content, "", 26f, NoirArt.Text);

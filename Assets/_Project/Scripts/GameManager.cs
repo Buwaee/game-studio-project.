@@ -61,7 +61,7 @@ namespace GameStudio
         private const string UnansweredNoticeText =
             "Your last question went unanswered. Carry on with the prepared questions below.";
         private const string JudgeOfflineText =
-            "The judge can't be reached. Choose one of the accusations on file.";
+            "The judge can't be reached. Choose one of the evidence cards.";
         private const string JudgeRetryText = "The judge can't rule right now. Try again.";
 
         // ---- Arayüzün dinleyeceği olaylar ----
@@ -414,11 +414,13 @@ namespace GameStudio
                 return;
             }
 
-            // Çevrim dışında hazır suçlama seçenekleri varsa yazılı suçlama değerlendirilmez
-            // (anahtar kelime tahminiyle kazanma açığı kapansın); oyuncu seçeneklerden seçer.
-            if (IsOffline && AccusationOptions.Count > 0)
+            // Hazır suçlama seçenekleri (kanıt kartları) varken tur çevrim dışındaysa ya da API turun ortasında
+            // geçersizleştiyse yazılı suçlama değerlendirilmez (anahtar kelime tahminiyle kazanma açığı kapansın).
+            // Tur henüz çevrim dışına geçmediyse önce geçirilir; oyuncu kartlardan seçer.
+            if (AccusationOptions.Count > 0 && (IsOffline || !IsApiValid))
             {
-                RaiseNotice("The line is dead. Choose one of the accusations on file.");
+                if (!IsOffline) GoOffline();
+                RaiseNotice("The line is dead. Choose one of the evidence cards.");
                 return;
             }
 
@@ -463,18 +465,19 @@ namespace GameStudio
                     judging = false;
                     SetBusy(false);
 
-                    // Hakem çağrısı başarısız: anahtar kelime eşleşirse kazanır.
-                    // Eşleşmezse oyuncu ağ hatası yüzünden kaybetmesin: hazır suçlama seçenekleri varsa
-                    // tur çevrim dışında sürer, yoksa sorgu aynen sürer ve oyuncu tekrar deneyebilir.
+                    // Hakem çağrısı başarısız. Hazır suçlama seçenekleri (kanıt kartları) varsa anahtar kelimeye
+                    // hiç bakılmaz: yazılı tahmin kazandırmaz, tur çevrim dışına geçer ve oyuncu kartlardan seçer.
+                    // Kart yoksa eski yol sürer: anahtar kelime eşleşirse kazanır, eşleşmezse sorgu aynen
+                    // sürer ve oyuncu tekrar deneyebilir (ağ hatası yüzünden kaybetmez).
                     Debug.LogWarning("[GameManager] Hakem çağrısı başarısız. " + error);
-                    if (promptManager.KeywordMatch(accusation))
-                    {
-                        FinishAccusation(true);
-                    }
-                    else if (AccusationOptions.Count > 0)
+                    if (AccusationOptions.Count > 0)
                     {
                         GoOffline();
                         RaiseError(JudgeOfflineText); // açık suçlama panelinde de görünür
+                    }
+                    else if (promptManager.KeywordMatch(accusation))
+                    {
+                        FinishAccusation(true);
                     }
                     else
                     {
@@ -561,6 +564,12 @@ namespace GameStudio
             IsOffline = true;
             Debug.Log("[GameManager] Çevrim dışı moda geçildi.");
             AnnounceOffline();
+
+            // Çevrim içi ipucu isteği yoldayken tur çevrim dışına geçtiyse o istek geç dönünce yok sayılır
+            // (başarı ve hata dönüşü IsOffline'a bakar) ve sayaç zaten sıfırlandı: bu 90 saniyelik ipucu
+            // kaybolmasın diye sıradaki hazır ipucu burada bir kez verilir. hintTimer'a dokunulmaz.
+            // Geç dönen çevrim içi cevap ikinci bir ipucu eklemez.
+            if (hintInFlight && !IsGameOver) TryGiveOfflineHint();
         }
 
         // Çevrim dışına geçişi arayüze bildirir (IsOffline önceden atanmış olmalı).
@@ -733,8 +742,13 @@ namespace GameStudio
                 {
                     if (myRound != round) return;
                     hintInFlight = false;
-                    // İpucu gelmezse oyuncuyu rahatsız etmiyoruz, sadece logluyoruz.
+                    // Oyuncuya hata gösterilmez, tur çevrim dışına geçmez; yalnız loglanır.
                     Debug.LogWarning("[GameManager] Ortak ipucu alınamadı. " + error);
+
+                    // Bu 90 saniyelik ipucu turu boş geçmesin: sıradaki hazır ipucu verilir. Sayaç istek
+                    // gönderilirken zaten sıfırlandı; offlineHintIndex ilerlediği için aynı ipucu iki kez gelmez.
+                    // Tur bu arada çevrim dışına geçtiyse sayaç hazır ipucunu zaten verir; ikinci bir ipucu eklenmez.
+                    if (!IsGameOver && !IsOffline) TryGiveOfflineHint();
                 });
 
             return true;

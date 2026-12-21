@@ -23,32 +23,32 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 
 ## 2. GameManager.cs (Faz 1)
 
-- [x] Oyun durumları: CaseFile → Interrogating → Won / Lost (kod yazıldı, Unity'de denenmedi)
-- [x] 300 sn avukat sayacı, sıfırda kaybetme (kod yazıldı, Unity'de denenmedi)
-- [x] `SubmitQuestion` / `SubmitAccusation` girişleri, arayüz için olaylar (kod yazıldı, Unity'de denenmedi)
+- [x] Oyun durumları: CaseFile → Interrogating → Won / Lost (kod yazıldı, Unity'de denendi)
+- [x] 300 sn avukat sayacı, sıfırda kaybetme (kod yazıldı, Unity'de denendi)
+- [x] `SubmitQuestion` / `SubmitAccusation` girişleri, arayüz için olaylar (kod yazıldı, Unity'de denendi)
 - [x] Unity'de sahneye bağlayıp Play Mode'da denemek (otomatik test, 2026-12-13)
 
 ## 3. ApiManager.cs (Faz 1)
 
-- [x] `UnityWebRequest` ile Chat Completions isteği (kod yazıldı, Unity'de denenmedi)
-- [x] JSON gönderme/okuma, zaman aşımı, hata durumunda olay (kod yazıldı, Unity'de denenmedi)
-- [x] API anahtarını commit edilmeyen dosyadan okuma (kod yazıldı, Unity'de denenmedi)
+- [x] `UnityWebRequest` ile Chat Completions isteği (kod yazıldı, Unity'de denendi)
+- [x] JSON gönderme/okuma, zaman aşımı, hata durumunda olay (kod yazıldı, Unity'de denendi)
+- [x] API anahtarını commit edilmeyen dosyadan okuma (kod yazıldı, Unity'de denendi)
 - [x] Gerçek anahtarla ilk test: Gemini HTTP 200 döndü; oyunun kendi koduyla şüpheli, ipucu, hakem ve hata yolu Play Mode testinden geçti (2026-12-13).
 
 ## 4. PromptManager.cs (Faz 1–2)
 
-- [x] `SuspectProfile` / `PartnerProfile` ScriptableObject'leri (kod yazıldı, Unity'de denenmedi)
-- [x] Rastgele şüpheli seçimi, konuşma geçmişi (kod yazıldı, Unity'de denenmedi)
-- [~] Geçici `Suspect_TEST` (Daniel Reed, sinema yalanı) ile deneme; Efe'nin gerçek şüphelisi bekleniyor
+- [x] `SuspectProfile` / `PartnerProfile` ScriptableObject'leri (kod yazıldı, Unity'de denendi)
+- [x] Rastgele şüpheli seçimi, konuşma geçmişi (kod yazıldı, Unity'de denendi)
+- [~] Geçici `Suspect_TEST` ile deneme; Efe'nin üç şüphelisi 21 Aralık'ta oyuna aktarıldı, çevrim dışı turlar geçti; gerçek yapay zekâ ile tam tur bekliyor
 
 ## 5. Suçlama kontrolü (Faz 1)
 
-- [x] Değerlendirici istemi + anahtar kelime yedeği (kod yazıldı, Unity'de denenmedi)
+- [x] Değerlendirici istemi + anahtar kelime yedeği (kod yazıldı, Unity'de denendi)
 - [ ] Raşit ile yanlış pozitif / yanlış negatif testleri
 
 ## 6. Ortak ipucu sistemi (Faz 2)
 
-- [x] 90 sn'de bir konuşma dökümünü ortağa gönderme (kod yazıldı, Unity'de denenmedi)
+- [x] 90 sn'de bir konuşma dökümünü ortağa gönderme (kod yazıldı, Unity'de denendi)
 - [ ] Eren'in sol paneline bağlama
 
 ## 7. Yedek mod (Faz 3)
@@ -71,3 +71,4 @@ Durum işaretleri: `[ ]` başlanmadı · `[~]` sürüyor · `[x]` bitti
 - **2026-12-14 (test arayüzü):** Ekibin yapay zekâ asistanları için `AGENTS.md` (+ `CLAUDE.md`, `GEMINI.md`, Copilot) eklendi (PR #4). Geçici test arayüzü `Scripts/Debug/DebugChatUI.cs` (IMGUI, Eren'in UI'ıyla çakışmaz, F1 gizler, yalnız editör/geliştirme build'inde açık) yazıldı ve sahneye `DebugUI` nesnesi eklendi. 0 hata ile derlendi, reviewer onayladı. **Elle denenmesi gereken:** görünüm, Enter ile gönderme, "Suçla" onayı, sonuç ekranı. **Çekirdek için öneriler:** GameManager'a public `MaxInputChars`, `IsApiValid`, GameOver sebep sabitleri ve suçlama olayı.
 - **2026-12-14 (arayüz API'si):** `GameManager` arayüze açık yüzü netleşti: `MaxInputChars`, `IsApiValid`, `GameOverReason` enum'u (`GameOver(bool, GameOverReason)`), `PlayerAccusation` olayı. Test arayüzü artık bunları kullanıyor, kopya kural kalmadı. `GOREVLER.md` sözleşme satırı ve `AGENTS.md` güncellendi. 0 hata ile derlendi, reviewer onayladı. Eren `UIManager`'ı bu sözleşmeye göre yazabilir.
 - **2026-12-14 (bitirme):** Görev dağılımına bakmadan oyunun kalanına başlandı; plan ve durum `Docs/BITIRME_PLANI.md`'de. Çevrim dışı mod, üç şüpheli, `UIManager`, `AudioManager` yazıldı ve birlikte 0 hata ile derlendi. Play Mode denemesi henüz yapılmadı.
+- **2026-12-21:** Efe'nin davası oyunda; üç şüpheliyle çevrim dışı turlar geçti. Son hata düzeltmeleri ve bağlantı kopması, projenin deneme kopyasında sahte yerel sunucuyla Unity'de denendi ve geçti (yalnız kod akışını gösterir). Yeni davayla gerçek yapay zekâ turu ve hakem kararı denenmedi: servis 429 verdi. Ayrıntı `Docs/BITIRME_PLANI.md`'de.

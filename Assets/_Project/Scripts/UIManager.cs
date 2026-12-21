@@ -75,6 +75,9 @@ namespace GameStudio
         private Coroutine shakeCoroutine;
         private Vector2 shakeOriginPos;
         private bool hasShakeOrigin;
+        private bool hasReceivedPartnerHint;
+        private bool isCurrentlyBusy;
+        private string lastRawError;
         private bool lastWon;
         private string lastGameOverReason;
 
@@ -229,6 +232,7 @@ namespace GameStudio
 
         private void HandlePartnerHint(string hint)
         {
+            hasReceivedPartnerHint = true;
             if (partnerHintText != null)
             {
                 partnerHintText.text = hint;
@@ -237,13 +241,17 @@ namespace GameStudio
 
         private void HandleBusy(bool isBusy)
         {
+            isCurrentlyBusy = isBusy;
             RefreshInputInteractable();
 
-            if (statusOrErrorText != null && isBusy)
+            if (statusOrErrorText == null) return;
+
+            if (isBusy)
             {
+                lastRawError = null;
                 statusOrErrorText.text = LocalizationManager.Get("status_thinking");
             }
-            else if (statusOrErrorText != null && !isBusy && statusOrErrorText.text == LocalizationManager.Get("status_thinking"))
+            else if (string.IsNullOrEmpty(lastRawError))
             {
                 statusOrErrorText.text = string.Empty;
             }
@@ -251,9 +259,10 @@ namespace GameStudio
 
         private void HandleErrorRaised(string error)
         {
+            lastRawError = error;
             if (statusOrErrorText != null)
             {
-                statusOrErrorText.text = error;
+                statusOrErrorText.text = LocalizationManager.LocalizeError(error);
             }
         }
 
@@ -281,9 +290,9 @@ namespace GameStudio
             SetText(startInterrogationButtonText, LocalizationManager.Get("btn_start_interrogation"));
 
             SetText(partnerTitleText, LocalizationManager.Get("panel_partner_title"));
-            if (partnerHintText != null && string.IsNullOrWhiteSpace(partnerHintText.text))
+            if (!hasReceivedPartnerHint)
             {
-                partnerHintText.text = LocalizationManager.Get("partner_waiting");
+                SetText(partnerHintText, LocalizationManager.Get("partner_waiting"));
             }
 
             SetText(suspectTitleText, LocalizationManager.Get("panel_suspect_title"));
@@ -293,6 +302,15 @@ namespace GameStudio
             SetText(accuseButtonText, LocalizationManager.Get("btn_accuse"));
             SetText(languageToggleButtonText, LocalizationManager.Get("lang_button"));
             SetText(playAgainButtonText, LocalizationManager.Get("btn_play_again"));
+
+            if (isCurrentlyBusy)
+            {
+                SetText(statusOrErrorText, LocalizationManager.Get("status_thinking"));
+            }
+            else if (!string.IsNullOrEmpty(lastRawError))
+            {
+                SetText(statusOrErrorText, LocalizationManager.LocalizeError(lastRawError));
+            }
 
             RefreshSuspectInfo();
 
@@ -406,6 +424,7 @@ namespace GameStudio
 
         private void ClearStatusText()
         {
+            lastRawError = null;
             if (statusOrErrorText != null)
             {
                 statusOrErrorText.text = string.Empty;

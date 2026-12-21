@@ -1,5 +1,5 @@
 // Yapay zekâ desteğiyle yazıldı (Antigravity), Eren tarafından gözden geçirilecek.
-// Türkçe ve İngilizce arayüz metinlerini yöneten basit yerelleştirme sınıfı.
+// Türkçe ve İngilizce arayüz metinlerini yöneten yerelleştirme sınıfı.
 
 using System;
 using System.Collections.Generic;
@@ -25,8 +25,8 @@ namespace GameStudio
         private static readonly Dictionary<string, (string tr, string en)> Table =
             new Dictionary<string, (string tr, string en)>
             {
-                // Genel / Dil
-                { "lang_button", ("TR / EN", "EN / TR") },
+                // Dil butonu (aktif dil büyük harfle vurgulanır)
+                { "lang_button", ("TR / en", "tr / EN") },
                 { "lang_code", ("TR", "EN") },
 
                 // Dava Dosyası Ekranı
@@ -58,7 +58,13 @@ namespace GameStudio
                 { "result_lost_title", ("SORGU BAŞARISIZ", "INTERROGATION FAILED") },
                 { "result_lost_lawyer", ("Avukat geldi ve müvekkilini susturdu. Zamanın doldu.", "The lawyer arrived and shut down the interrogation. Time's up.") },
                 { "result_lost_wrong", ("Yanlış suçlama! Şüpheli masumiyetini savundu.", "Wrong accusation! The suspect held their ground.") },
-                { "btn_play_again", ("YENİDEN DENE", "PLAY AGAIN") }
+                { "btn_play_again", ("YENİDEN DENE", "PLAY AGAIN") },
+
+                // Bilinen sistem/hata mesajları
+                { "err_no_api", ("Yapay zekâ bağlantısı yok: API anahtarı bulunamadı.", "No AI connection: API key not found.") },
+                { "err_no_suspect", ("Şüpheli bulunamadı. PromptManager'a bir SuspectProfile atayın.", "No suspect found. Assign a SuspectProfile to PromptManager.") },
+                { "err_suspect_timeout", ("Şüpheli cevap vermedi. Tekrar dene.", "Suspect did not respond. Try again.") },
+                { "err_judge_retry", ("Hakem şu an cevap veremiyor, tekrar dene.", "The judge is unavailable right now, try again.") }
             };
 
         public static GameLanguage CurrentLanguage
@@ -115,6 +121,23 @@ namespace GameStudio
             }
 
             return key;
+        }
+
+        // GameManager'dan gelen sabit Türkçe hata mesajlarını aktif dile çevirir.
+        public static string LocalizeError(string rawError)
+        {
+            if (string.IsNullOrEmpty(rawError)) return string.Empty;
+
+            if (rawError.Contains("API anahtarı bulunamadı") || rawError.Contains("openai_config.json"))
+                return Get("err_no_api");
+            if (rawError.Contains("Şüpheli bulunamadı") || rawError.Contains("Şüpheli seçilmediği"))
+                return Get("err_no_suspect");
+            if (rawError.Contains("Şüpheli cevap vermedi"))
+                return Get("err_suspect_timeout");
+            if (rawError.Contains("Hakem şu an cevap veremiyor"))
+                return Get("err_judge_retry");
+
+            return rawError;
         }
     }
 }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d38a706315e0916468f27c6044b46695, type: 3}
+  m_Name: UIArtLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::GameStudio.UIArtLibrary
+  background: {fileID: 21300000, guid: f751a08d7ce6b9f458f8716c4e33bca9, type: 3}
+  menuSilhouettes:
+  - {fileID: 21300000, guid: d5450629616cc344daf16e583a0c3f31, type: 3}
+  - {fileID: 21300000, guid: 80319879b9eeaac42858b96e1fb90dc5, type: 3}
+  - {fileID: 21300000, guid: 8904a15f21c774b4ab8d7a22229d8235, type: 3}
+  menuMugshots:
+  - {fileID: 21300000, guid: 92988d5a62ed32a429c32fdbe57198f4, type: 3}
+  - {fileID: 21300000, guid: 3be7ce75dcdba914792df81254bc6576, type: 3}
+  - {fileID: 21300000, guid: 8a10da9cc69686d438ffc44fa54ac312, type: 3}

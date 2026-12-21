@@ -39,6 +39,52 @@ namespace GameStudio
             get { return Config.IsValid; }
         }
 
+        // Yapımcılar ekranında gösterilecek model adı. Bağlantı yoksa (geçerli anahtar yok) null döner.
+        // YALNIZ model adı döner: anahtar ve uç nokta adresi hiçbir zaman ekrana ya da loga gitmez.
+        public string DisplayModelName
+        {
+            get
+            {
+                if (!Config.IsValid)
+                {
+                    return null;
+                }
+
+                // BEYAZ LİSTE: yalnız projede bilinen model adları görünür. Model alanına yanlışlıkla
+                // anahtar, adres ya da başka bir şey yapıştırılmışsa (boş değer dahil) hiçbir kısmı gösterilmez ("***").
+                string known = FindKnownModelName(Config.model);
+                return known != null ? known : "***";
+            }
+        }
+
+        // Projede gerçekten kullanılan/desteklenen model adları (ApiConfig.DefaultModel, openai_config.example.json,
+        // README ve Docs/ILERLEME_BAHA.md'deki ücretsiz Gemini testi). Yeni model eklenirse buraya elle eklenir.
+        private static readonly string[] KnownModelNames =
+        {
+            ApiConfig.DefaultModel, // gpt-6.2-astra
+            "gemini-4-hydrogen"
+        };
+
+        // Değer listedeki bir adla (büyük/küçük harf farkı dışında) birebir aynıysa listedeki yazımı döner, değilse null.
+        private static string FindKnownModelName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            string name = value.Trim();
+            foreach (string known in KnownModelNames)
+            {
+                if (string.Equals(name, known, StringComparison.OrdinalIgnoreCase))
+                {
+                    return known;
+                }
+            }
+
+            return null;
+        }
+
         // Ayarlar ilk istendiğinde yüklenir (Awake sırası ne olursa olsun hazır olsun diye).
         private ApiConfig Config
         {

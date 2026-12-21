@@ -2,7 +2,7 @@
 // Arayüzün renk paleti ve çalışma anında kodla çizilen yer tutucu görseller:
 // noir oda arka planı (gradyan + lamba konisi + jaluzi gölgesi + vinyet), şapkalı siluet portresi,
 // ince çerçeve, yuvarlak köşeli zemin ve kenar parlaması. Gerçek görseller gelince yalnız
-// arka plan (Resources/Art/Background_Room) ve SuspectProfile.portrait atanır; bu dosya yedek olarak kalır.
+// arka plan (UIArt: Eren'in bg_interrogation_room.png dosyası) ve SuspectProfile.portrait atanır; bu dosya yedek olarak kalır.
 
 using UnityEngine;
 
@@ -11,21 +11,24 @@ namespace GameStudio
     internal static class NoirArt
     {
         // ---- Palet ----
-        public static readonly Color Ink = new Color(0.035f, 0.045f, 0.075f, 1f);          // en koyu zemin
-        public static readonly Color PanelFill = new Color(0.045f, 0.06f, 0.095f, 0.86f);  // yarı saydam panel
-        public static readonly Color PanelFillDark = new Color(0.02f, 0.028f, 0.045f, 0.9f);
-        public static readonly Color PanelFillSolid = new Color(0.045f, 0.06f, 0.095f, 1f);      // açılan pencereler: arkası sızmasın
-        public static readonly Color Text = new Color(0.91f, 0.88f, 0.81f, 1f);            // kirli beyaz
-        public static readonly Color TextDim = new Color(0.64f, 0.62f, 0.57f, 1f);
-        public static readonly Color TextFaint = new Color(0.48f, 0.47f, 0.44f, 1f);
-        public static readonly Color Amber = new Color(0.96f, 0.69f, 0.27f, 1f);
-        public static readonly Color AmberSoft = new Color(0.97f, 0.80f, 0.52f, 1f);
-        public static readonly Color AmberFrame = new Color(0.96f, 0.69f, 0.27f, 0.55f);
-        public static readonly Color Danger = new Color(0.88f, 0.24f, 0.21f, 1f);
-        public static readonly Color DangerSoft = new Color(0.96f, 0.50f, 0.45f, 1f);
-        public static readonly Color FrameNeutral = new Color(0.55f, 0.53f, 0.50f, 0.65f);
-        public static readonly Color DetectiveBubble = new Color(0.24f, 0.17f, 0.07f, 0.88f);
-        public static readonly Color SuspectBubble = new Color(0.12f, 0.14f, 0.19f, 0.92f);
+        // Renkler Eren'in çizimlerinden alındı (bg_interrogation_room.png, portrait_suspect_0X.png):
+        // neredeyse siyah zemin #0B0B0F, koyu kahve masa #271E16, ince altın çizgi #A08257, lamba ışığı #DFC48D.
+        // Sayaç renkleri Eren'in UIManager'ındaki normalTimerColor / urgentTimerColor değerleridir.
+        public static readonly Color Ink = new Color(0.043f, 0.043f, 0.059f, 1f);          // en koyu zemin
+        public static readonly Color PanelFill = new Color(0.063f, 0.063f, 0.075f, 0.94f);  // yarı saydam panel (masa çizgisi yazının altından görünmesin)
+        public static readonly Color PanelFillDark = new Color(0.055f, 0.045f, 0.040f, 0.92f); // alt çubuk: koyu kahve
+        public static readonly Color PanelFillSolid = new Color(0.075f, 0.072f, 0.078f, 1f);   // açılan pencereler: arkası sızmasın
+        public static readonly Color Text = new Color(0.92f, 0.88f, 0.78f, 1f);            // Eren'in normal sayaç rengi
+        public static readonly Color TextDim = new Color(0.68f, 0.64f, 0.57f, 1f);
+        public static readonly Color TextFaint = new Color(0.52f, 0.49f, 0.44f, 1f);
+        public static readonly Color Amber = new Color(0.69f, 0.56f, 0.37f, 1f);           // altın çizgi, başlıklarda
+        public static readonly Color AmberSoft = new Color(0.87f, 0.77f, 0.55f, 1f);       // lamba ışığı
+        public static readonly Color AmberFrame = new Color(0.63f, 0.51f, 0.34f, 0.65f);   // ince altın çerçeve
+        public static readonly Color Danger = new Color(0.88f, 0.22f, 0.20f, 1f);          // Eren'in son 30 sn sayaç rengi
+        public static readonly Color DangerSoft = new Color(0.96f, 0.52f, 0.46f, 1f);
+        public static readonly Color FrameNeutral = new Color(0.50f, 0.46f, 0.40f, 0.65f);
+        public static readonly Color DetectiveBubble = new Color(0.20f, 0.145f, 0.10f, 0.92f); // masa kahvesi
+        public static readonly Color SuspectBubble = new Color(0.095f, 0.095f, 0.11f, 0.94f);
 
         private static Sprite background;
         private static Sprite silhouette;

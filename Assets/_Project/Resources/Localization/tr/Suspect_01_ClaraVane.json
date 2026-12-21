@@ -1,0 +1,121 @@
+{
+  "role": "Kulüp Şarkıcısı",
+  "caseFileSummary": "DAVA DOSYASI #409-B — \"Gece Yarısı Şarkısı\"\n\nKurban: Julian Vance (48), acımasız emlak patronu, Silver Orchid Club'ın sessiz sahibi ve rahatsız edici sırların koleksiyoncusu. Vespera'da batmakta olan işletmeleri satın alıp şantajla rakiplerini şehirden sürmesiyle tanınır.\n\nÖlüm Nedeni ve Saati: 23:15'te, kilitli üst kat ofisinde masasının arkasında yığılmış halde bulundu. Ölüm nedeni: kafatasının arkasına inen tek bir künt darbe. Silah, çatı katındaki depo girintisinden alınan ağır bir pirinç mikrofon standı. Sağ elinin yanında yarı erimiş bir bardak cin duruyordu.\n\nCinayet Nedeni: O akşam erken saatlerde Vance, Silver Orchid'in tapusunu isimsiz bir yurt dışı alıcıya devretti. Böylece rakip bir yatırımcıyı kazıkladı, sadık çalışanlarının ekmeğini elinden aldı ve gece yarısından önce şantaj dosyalarının defterini teslim edeceğine söz verdi. 22:45 ile 23:15 arasında üst kat koridorunda ve yakınında üç kişi görüldü.\n\n5 Dakikalık Avukat Saati: Üç şüphelinin de güçlü avukatları fırtınanın içinden 4. Karakol'a koşuyor. Nöbetçi çavuş, her sorgu için tam 300 saniye (5 dakika) veriyor. Sonra avukat kapıyı yarıp içeri dalıyor ve görüşmeyi bitiriyor.\n\nŞüpheli: Clara Vane, \"Kadife Alibi\", Kulüp Şarkıcısı.",
+  "hiddenContradiction": "Clara Vane, 22:50'de eve bir taksi tutmak için yük asansörüyle arka sokağa indiğini söylüyor. Oysa Kanıt A, Bakım Kaydı #77, yük asansörünün 22:15'ten 00:00'a kadar çalışmadığını ve asma kilitli olduğunu doğruluyor; çatı katından inmek için Vance'in ofisinin önünden geçen ana merdiven şarttı.",
+  "evidenceNotes": [
+    "Kanıt A — Bakım Kaydı #77: Silver Orchid'in yük asansörünün 22:15'ten 00:00'a kadar çalışmadığını ve asma kilitli olduğunu doğrular. Çatı katından inen herkes Vance'in ofisinin önünden geçen ana merdiveni kullanmak zorundaydı.",
+    "Kanıt B — Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Tıbbi kayıtlar Julian Vance'in ağır bir ardıç alerjisi olduğunu ve cine asla dokunmadığını doğruluyor.",
+    "Kanıt C — Kule Telemetrisi ve Kapıcı İfadesi: Evelyn Cross'un telefonu 23:02'de çatı kulesine sinyal verdi; bu, caddenin karşısında olduğu iddiasıyla çelişiyor. Şemsiyesi 23:20'de kupkuruydu.",
+    "Gecenin Zaman Çizelgesi\n21:00: Clara Vane, Julian Vance'le ofisinde sözleşmesi ve şantaj dosyası yüzünden yüksek sesle tartışır.\n22:15: Bina bakımı sarı bir asma kilit asar ve yük asansörünü 00:00'a kadar arızalı olarak kaydeder.\n22:20: Evelyn Cross gümüş rengi trençkotuyla Silver Orchid'e gelir; kapıcıya 100 dolar verip adını konuk listesinden sildirir.\n22:30: Clara Vane ana sahnedeki ikinci setini bitirir ve kulise geçer.\n22:40: Marcus Thorne VIP bar hesabını kapatır ve ortalığı toplamadan önce fişleri cebine indirir.\n22:45–23:15: Cinayet Aralığı. Üst kat koridorundaki güvenlik kamerası görüntüsü otuz dakika boyunca şüpheli biçimde döngüye alınır.\n23:02: Kule telemetrisi, Evelyn Cross'un telefonunu doğrudan çatı kulesinde yakalar.\n23:15: Gece temizlikçisi Julian Vance'in cesedini kilitli ofis kapısının ardında bulur ve 4. Karakol'u arar.\n23:20: Kapıcı, Evelyn Cross'un sağanak yağmura rağmen lobiden tamamen kuru bir şemsiyeyle çıktığını fark eder."
+  ],
+  "offlineQuestions": [
+    {
+      "id": "opening",
+      "question": "Bu gece neredeydiniz, Bayan Vane? Baştan anlatın.",
+      "reply": "İkinci setimi 22:30'da bitirdim. 21:00 civarında Julian'la ofisinde sözleşmem yüzünden tartıştım. Setten sonra yangın merdiveninde sigara içtim ve o mikrofon standına asla dokunmadım. 22:50'de eve bir taksi tutmak için yük asansörüyle arka sokağa indim."
+    },
+    {
+      "id": "timeline",
+      "question": "Gecenizi sırayla, dakika dakika anlatın.",
+      "reply": "21:00'da Julian'la sözleşmem yüzünden tartıştık. 22:30'da ikinci setim bitti. Sonra bir sigara için yangın merdiveni, 22:50'de de yük asansörüyle arka sokak."
+    },
+    {
+      "id": "motive",
+      "question": "Julian Vance'le neden tartıştınız?",
+      "reply": "Sözleşmemdi, tatlım. O kendi istediği gibi olsun istedi, ben kendi istediğim gibi. İkimiz de sesimizi yükselttik."
+    },
+    {
+      "id": "evidence",
+      "question": "Onu pirinç bir mikrofon standı öldürdü. Hiç dokundunuz mu ona?",
+      "reply": "Asla. O standa hiç dokunmadım, dedektif. Aksini söylemenize de izin vermem."
+    },
+    {
+      "id": "blackmail",
+      "question": "Polis kaydına göre kavganın bir nedeni de şantaj dosyasıymış.",
+      "reply": "Julian, başkalarının kol düğmesi biriktirdiği gibi sır biriktirirdi. Benimki de onlardan biriydi. Bu suç değil, dedektif."
+    },
+    {
+      "id": "lastset",
+      "question": "İkinci setiniz nasıl geçti?",
+      "reply": "22:30'da bitti, tatlım. Sonra sahneden indim ve kulise geçtim."
+    },
+    {
+      "id": "fireescape",
+      "question": "Setten hemen sonra ne yaptınız?",
+      "reply": "Yangın merdiveninde bir sigara içtim. Artık bu da mı suç, dedektif?"
+    },
+    {
+      "id": "elevator",
+      "question": "Binadan nasıl çıktınız?",
+      "reply": "Yük asansörüyle, arka sokağa, 22:50'de, eve bir taksi tutmak için."
+    },
+    {
+      "id": "stairs",
+      "question": "Asansör mü, ana merdiven mi, Bayan Vane?",
+      "reply": "Asansör, dedektif. Merdiven değil. Gayet açık söyledim."
+    },
+    {
+      "id": "lawyer",
+      "question": "Avukatınız yolda. Gelmeden önce değiştirmek istediğiniz bir şey var mı?",
+      "reply": "Değiştirmek mi? Tek kelime bile değil, dedektif. Oturup avukatımı bekleyeceğim."
+    },
+    {
+      "id": "glass",
+      "question": "Vance'in elinin yanında yarı erimiş bir bardak cin vardı. Söyleyeceğiniz bir şey var mı?",
+      "reply": "Bir bardak cin mi? Bilemem."
+    },
+    {
+      "id": "ping",
+      "question": "23:02'de bir telefon çatı kulesine sinyal verdi. Sizin mi?",
+      "reply": "Benim mi? Ben bir çatı kulesini deniz fenerinden ayıramam. Telefonun sahibine sorun."
+    },
+    {
+      "id": "confront",
+      "question": "Bakım Kaydı #77, yük asansörünün 22:15'ten itibaren çalışmadığını ve asma kilitli olduğunu söylüyor. Nasıl bindiniz ona?",
+      "reply": "Kafamı karıştırıyorsunuz, dedektif. Kalabalık o kadar gürültülüydü ki kendi sesimi duyamıyordum. O asansöre bindim."
+    }
+  ],
+  "offlineHints": [
+    "Yalan alnında yazmaz, evlat. Çıkışını adım adım anlattır ona.",
+    "Evlat, asansörden söz edilince ürperdi. Aşağı nasıl indiğinin üstüne git.",
+    "Dosyayı bir daha oku, evlat. Bir not, o gece birinin aşağı nasıl inebileceğini söylüyor."
+  ],
+  "accusationOptions": [
+    "Bakım Kaydı #77: yük asansörü 22:15'ten 00:00'a kadar çalışmıyordu ve asma kilitliydi.",
+    "Masa Bardağı Raporu: Vance'in masasındaki bardakta erimiş buz ve eser miktarda cin vardı, burbon değil. Vance cine asla dokunmazdı.",
+    "Kule Telemetrisi ve Kapıcı İfadesi: bir telefon 23:02'de çatı kulesine sinyal verdi ve bir şemsiye 23:20'de kupkuruydu."
+  ],
+  "acceptedKeywords": [
+    "asansör kilitliydi",
+    "asansör asma kilitliydi",
+    "asansör çalışmıyordu",
+    "asansör bozuktu",
+    "asansör arızalıydı",
+    "asansör devre dışıydı",
+    "asansör kilitliymiş",
+    "asansör çalışmıyormuş",
+    "asansör kilitli",
+    "asansör asma kilitli",
+    "asansör çalışmıyor",
+    "asansör bozuk",
+    "yük asansörü kilitliydi",
+    "yük asansörü asma kilitliydi",
+    "yük asansörü çalışmıyordu",
+    "yük asansörü bozuktu",
+    "yük asansörü arızalıydı",
+    "yük asansörü devre dışıydı",
+    "yük asansörü kilitliymiş",
+    "yük asansörü çalışmıyormuş",
+    "asansörün çalışmadığını",
+    "asansörün çalışmadığı",
+    "asansörün kilitli olduğunu",
+    "asansörün asma kilitli olduğunu",
+    "asansörün bozuk olduğunu",
+    "kilitli asansör",
+    "asma kilitli asansör",
+    "bozuk asansör",
+    "arızalı asansör"
+  ],
+  "winEpilogue": "Clara Vane'in asansör hikâyesi çöktü. Şantaj dosyasını Vance'in kapısının önünden çalmak için ana merdivenden sessizce çıkmış, ofisi karanlık görünce paniğe kapılıp kaçmıştı. Yalan ortaya çıktı ama gerçek katil hâlâ dışarıda.",
+  "loseEpilogue": "Bu kanıt onun hikâyesini çürütmüyor. Clara Vane'in avukatı kapıyı açıp dalıyor, sorgu bitiyor ve Clara 4. Karakol'dan çıkıp gidiyor."
+}

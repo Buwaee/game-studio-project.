@@ -1,10 +1,22 @@
 // Yapay zekâ desteğiyle yazıldı (Claude), Baha tarafından gözden geçirilecek.
 // Oyunun asıl arayüzü (uGUI + TextMeshPro), tamamen kodla ve çalışma anında kurulur; sahneye ya da
 // prefab'a bir şey dizilmez. Sahnede GameManager varsa kendini oluşturur (RuntimeInitializeOnLoadMethod).
-// Ekranlar: dava dosyası → sorgu (ortak paneli, şüpheli paneli, alt çubuk) → sonuç.
+// Ekranlar: ana menü → dava dosyası → sorgu (ortak paneli, şüpheli paneli, alt çubuk) → sonuç.
+// Menü, nasıl oynanır, duraklatma ve yapımcılar ekranları UIManager.Menus.cs ile UI/Screens klasöründedir.
 // Sözleşme: oyun mantığı burada değil. Arayüz yalnız GameManager olaylarını dinler ve public
 // metotlarını (StartInterrogation, SubmitQuestion, SubmitChoice, SubmitAccusation,
-// SubmitAccusationChoice, RestartGame) çağırır. OnEnable'da abone olur, OnDisable'da bırakır.
+// SubmitAccusationChoice, RestartGame, SetPaused) çağırır. OnEnable'da abone olur, OnDisable'da bırakır.
+//
+// ---- Eren'in arayüzünden (origin/main 41a7dd0) alınanlar ----
+//  * Yerleşim: solda "PARTNER DETECTIVE" ipucu paneli; sağda "INTERROGATION ROOM" (portre, ad, sohbet balonları);
+//    altta yazı kutusu, ASK, ACCUSE ve "LAWYER ETA" sayacı; oyuncu balonu sağda, şüpheli balonu solda.
+//  * Görünüm: bg_interrogation_room.png her ekranın arka planı; renkler onun çizimlerinden (NoirArt) ve
+//    sayaç renkleri onun kodundan (UITheme.TimerNormal / TimerUrgent: normal .92/.88/.78, son 30 sn .88/.22/.20).
+//  * Davranış: ekran sarsıntısı (0,25 sn / 8, UITheme), "Waiting for response..." durumu ve TR/EN dil
+//    düğmesi (LocalizationManager; varsayılan İngilizce, dava metinleri ve yapay zekâ cevapları çevrilmez).
+//  * Resimler: üç siluet ana menüde; PNG'lerin 1 piksellik açık kenar çizgisi resim büyütülüp kırpılarak gizlenir.
+// Eren'in UIManager.cs dosyası olduğu gibi kopyalanmadı: sahne bağlantısı bekliyordu, bizim GameManager'a
+// (GameOverReason, kanıt kartları, hazır sorular, ruh hâli) uymuyordu. Bu dosya bizim işlevleri korur.
 
 using System.Collections;
 using System.Collections.Generic;
@@ -16,7 +28,7 @@ using UnityEngine.UI;
 
 namespace GameStudio
 {
-    public class UIManager : MonoBehaviour
+    public partial class UIManager : MonoBehaviour
     {
         // ---- Yerleşim (1920x1080 referans birimleri) ----
         private const float Margin = 24f;
@@ -35,32 +47,31 @@ namespace GameStudio
         private const float InfoBottom = 16f;
         private const float InfoMinHeight = 230f;   // ad (2 satır) + rol (3 satır) + ruh hâli için garanti alan
         private const float RoomLabelX = 580f;
-        private const float BadgeWidth = 520f;
+        private const float BadgeWidth = 560f;
+        private const float HeaderButtonsWidth = UITheme.LangButtonWidth + 12f + UITheme.PauseHeaderButtonWidth + 12f; // PAUSE + TR/EN + boşluklar
         private const float TimerBlockWidth = 270f;
         private const float BarButtonWidth = 230f;
 
         // ---- Davranış ----
-        private const float DangerSeconds = 30f;
-        private const float ShakeDuration = 0.35f;
-        private const float ShakeStrength = 14f;
+        private const float DangerSeconds = UITheme.UrgentSeconds; // Eren: son 30 sn kırmızı
         private const float FlashPeak = 0.55f;
         private const int MaxChatEntries = 200;
         private const float CaseFileEnterDelay = 0.4f; // dava dosyası açılır açılmaz Enter yanlışlıkla başlatmasın
 
-        // ---- Oyuncuya görünen metinler (İngilizce) ----
+        // ---- Oyuncuya görünen metinler: LocalizationManager tablosundan (varsayılan İngilizce) ----
         private const string GameTitle = "TRUTH OR LIES NOIR";
-        private const string RulesText = "You have 5 minutes before the lawyer arrives. Find the one lie and call it out. A wrong accusation ends the interview.";
-        private const string NoApiText = "No line to headquarters: this interrogation will be played with prepared questions.";
-        private const string NoApiNoQuestionsText = "No connection and no prepared questions for this suspect. Add an API key to play.";
-        private const string PartnerWaitingText = "Your partner leans against the wall, watching the suspect. Notes will come in as the interview goes on.";
-        private const string NoChoicesText = "No more questions. Make your accusation.";
-        private const string AccusePromptText = "State the lie: what did the suspect claim, and what proves it false?";
-        private const string AccuseOptionsPromptText = "Pick the evidence that breaks the suspect's story.";
-        private const string AccuseWarningText = "Think it through. A wrong accusation ends the interview.";
-        private const string WeighingText = "The captain is weighing your accusation";
-        private const string WaitSuspectText = "Wait for the suspect to finish answering.";
-        private const string ClockRunningText = "The clock is still running.";
-        private const string InterviewStartText = "The suspect is seated. The lawyer is on the way.";
+        private static string RulesText { get { return LocalizationManager.Get("ui_rules"); } }
+        private static string NoApiText { get { return LocalizationManager.Get("ui_no_api"); } }
+        private static string NoApiNoQuestionsText { get { return LocalizationManager.Get("ui_no_api_no_q"); } }
+        private static string PartnerWaitingText { get { return LocalizationManager.Get("ui_partner_waiting"); } }
+        private static string NoChoicesText { get { return LocalizationManager.Get("ui_no_choices"); } }
+        private static string AccusePromptText { get { return LocalizationManager.Get("ui_accuse_prompt"); } }
+        private static string AccuseOptionsPromptText { get { return LocalizationManager.Get("ui_accuse_options_prompt"); } }
+        private static string AccuseWarningText { get { return LocalizationManager.Get("ui_accuse_warning"); } }
+        private static string WeighingText { get { return LocalizationManager.Get("ui_weighing"); } }
+        private static string WaitSuspectText { get { return LocalizationManager.Get("ui_wait_suspect"); } }
+        private static string ClockRunningText { get { return LocalizationManager.Get("ui_clock_running"); } }
+        private static string InterviewStartText { get { return LocalizationManager.Get("ui_interview_start"); } }
 
         private enum ChatKind { Detective, Suspect, Accusation, System, Error }
 
@@ -115,10 +126,23 @@ namespace GameStudio
         private RectTransform suspectPanel;
         private RectTransform bottomBar;
         private TextMeshProUGUI partnerTitle;
+        private TextMeshProUGUI partnerSub;
+        private Button pauseButton;
         private ScrollRect hintsScroll;
         private RectTransform hintsContent;
         private TextMeshProUGUI hintsEmpty;
         private readonly List<TextMeshProUGUI> hintTexts = new List<TextMeshProUGUI>();
+        private readonly List<string> hintRaw = new List<string>();          // hintTexts ile aynı sırada, tırnaksız ipucu metni
+        private readonly List<ChatLine> chatLines = new List<ChatLine>();    // dil değişince yeniden çevrilecek sohbet satırları
+
+        // Sohbette gösterilen bir satır: dil değişince hazır metinler yeni dile çevrilir.
+        private class ChatLine
+        {
+            public ChatKind kind;
+            public TextMeshProUGUI speaker;
+            public TextMeshProUGUI body;
+            public string text;
+        }
         private RectTransform portraitBox;
         private RectTransform infoColumn;
         private float laidOutPanelHeight = -1f;
@@ -172,9 +196,10 @@ namespace GameStudio
         private TextMeshProUGUI resultError;
         private ScrollRect resultScroll;
 
+        // Menü ve duraklatma da "pencere" sayılır: açıkken oyun düğmeleri ve yazı kutusu kilitlidir.
         private bool AnyDialogOpen
         {
-            get { return (caseOverlay != null && caseOverlay.activeSelf) || (accuseDialog != null && accuseDialog.activeSelf); }
+            get { return MenuOpen || (caseOverlay != null && caseOverlay.activeSelf) || (accuseDialog != null && accuseDialog.activeSelf); }
         }
 
         // ================================================================
@@ -318,6 +343,7 @@ namespace GameStudio
         private void OnDisable()
         {
             Unsubscribe();
+            AudioManager.MenuVisible = false; // arayüz kapandı: menü müziği de susar
             if (shakeRoutine != null)
             {
                 StopCoroutine(shakeRoutine);
@@ -349,6 +375,7 @@ namespace GameStudio
             gm.ChoicesChanged += OnChoicesChanged;
             gm.MoodChanged += OnMoodChanged;
             gm.Notice += OnNotice;
+            LocalizationManager.LanguageChanged += OnLanguageChanged;
             subscribed = true;
         }
 
@@ -359,6 +386,7 @@ namespace GameStudio
                 return;
             }
 
+            LocalizationManager.LanguageChanged -= OnLanguageChanged;
             if (gm != null)
             {
                 gm.StateChanged -= OnStateChanged;
@@ -438,7 +466,7 @@ namespace GameStudio
         private void OnPartnerHint(string text)
         {
             if (!CanHandleEvents()) return;
-            AddHint(text);
+            AddHint(text, gm != null && gm.LastHintWasPrepared);
         }
 
         private void OnBusy(bool value)
@@ -488,6 +516,7 @@ namespace GameStudio
             hasReason = true;
             reason = why;
             FillResult();
+            if (!won && isActiveAndEnabled) StartShake(); // Eren: kayıpta ekran sarsılır
         }
 
         private void OnOfflineChanged(bool value)
@@ -542,6 +571,7 @@ namespace GameStudio
             caseFileScreen.SetActive(newState == GameState.CaseFile);
             interrogationScreen.SetActive(newState == GameState.Interrogating);
             resultScreen.SetActive(newState == GameState.Won || newState == GameState.Lost);
+            OnGameStateShownForMenus(newState);
             RefreshScreenErrors();
             RefreshLocks();
         }
@@ -553,6 +583,8 @@ namespace GameStudio
             NoirUI.DestroyChildren(chatContent);
             NoirUI.DestroyChildren(hintsContent);
             hintTexts.Clear();
+            hintRaw.Clear();
+            chatLines.Clear();
             hintsEmpty.gameObject.SetActive(true);
             questionInput.SetTextWithoutNotify("");
             accuseInput.SetTextWithoutNotify("");
@@ -601,6 +633,7 @@ namespace GameStudio
             }
             accuseButton.interactable = interrogating && !busy && !AnyDialogOpen;
             caseFileButton.interactable = interrogating && !AnyDialogOpen;
+            if (pauseButton != null) pauseButton.interactable = interrogating && !AnyDialogOpen;
 
             typingText.gameObject.SetActive(interrogating && busy && !accusationPending);
             shownDots = -1; // göstergeler bir sonraki karede hemen yazılsın
@@ -704,14 +737,13 @@ namespace GameStudio
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (accuseDialog.activeSelf)
-                {
-                    CloseAccuseDialog();
-                }
-                else if (caseOverlay.activeSelf)
-                {
-                    CloseCaseOverlay();
-                }
+                HandleEscape();
+                return;
+            }
+
+            if (MenuOpen)
+            {
+                HandleMenuKeys();
                 return;
             }
 
@@ -796,12 +828,12 @@ namespace GameStudio
             {
                 // Nabız: renk ve boyut unscaled zamanla atar.
                 float p = Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.PI * 1.5f));
-                timerText.color = Color.Lerp(NoirArt.Danger, NoirArt.DangerSoft, p);
+                timerText.color = Color.Lerp(UITheme.TimerUrgent, NoirArt.DangerSoft, p * 0.6f);
                 timerText.rectTransform.localScale = Vector3.one * (1f + 0.08f * p);
             }
             else
             {
-                timerText.color = NoirArt.Text;
+                timerText.color = UITheme.TimerNormal;
                 timerText.rectTransform.localScale = Vector3.one;
             }
         }
@@ -819,7 +851,8 @@ namespace GameStudio
 
             if (typingText.gameObject.activeSelf)
             {
-                typingText.text = SuspectDisplayName() + " is answering" + dotText;
+                // Eren'in "Waiting for response..." durumu (anahtar: status_thinking); noktalar canlı.
+                typingText.text = LocalizationManager.Get("status_thinking").TrimEnd('.') + dotText;
             }
 
             if (accuseDialog.activeSelf && accusationPending && busy)
@@ -848,38 +881,44 @@ namespace GameStudio
             switch (mood)
             {
                 case SuspectMood.Tense:
-                    moodText.text = "TENSE";
+                    moodText.text = LocalizationManager.Get("ui_tense");
                     moodText.color = NoirArt.Amber;
                     portraitFrame.color = NoirArt.Amber;
                     break;
                 case SuspectMood.Rattled:
-                    moodText.text = "RATTLED";
+                    moodText.text = LocalizationManager.Get("ui_rattled");
                     moodText.color = NoirArt.Danger;
                     portraitFrame.color = NoirArt.Danger;
                     if (animate && isActiveAndEnabled)
                     {
-                        if (shakeRoutine != null) StopCoroutine(shakeRoutine);
-                        shakeRoutine = StartCoroutine(Shake());
+                        StartShake();
                         flashAlpha = FlashPeak;
                     }
                     break;
                 default:
-                    moodText.text = "CALM";
+                    moodText.text = LocalizationManager.Get("ui_calm");
                     moodText.color = NoirArt.TextDim;
                     portraitFrame.color = NoirArt.FrameNeutral;
                     break;
             }
         }
 
+        private void StartShake()
+        {
+            if (shakeRoutine != null) StopCoroutine(shakeRoutine);
+            shakeRoutine = StartCoroutine(Shake());
+        }
+
         // Canvas değil, altındaki kök titretilir (arka plan sabit kalır).
         private IEnumerator Shake()
         {
             float t = 0f;
-            while (t < ShakeDuration)
+            // Eren'in değerleri: 0,25 sn, 8 birim (UITheme).
+            while (t < UITheme.ShakeDuration)
             {
                 t += Time.unscaledDeltaTime;
-                float k = 1f - Mathf.Clamp01(t / ShakeDuration);
-                shakeRoot.anchoredPosition = Random.insideUnitCircle * (ShakeStrength * k);
+                float k = 1f - Mathf.Clamp01(t / UITheme.ShakeDuration);
+                shakeRoot.anchoredPosition = Random.insideUnitCircle * (UITheme.ShakeMagnitude * k);
                 yield return null;
             }
             shakeRoot.anchoredPosition = Vector2.zero;
@@ -996,7 +1035,7 @@ namespace GameStudio
         private string SuspectDisplayName()
         {
             SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
-            return s != null && !string.IsNullOrWhiteSpace(s.displayName) ? s.displayName.Trim() : "The suspect";
+            return s != null && !string.IsNullOrWhiteSpace(s.displayName) ? s.displayName.Trim() : LocalizationManager.Get("ui_the_suspect");
         }
 
         private void AddChat(ChatKind kind, string text)
@@ -1017,7 +1056,8 @@ namespace GameStudio
                 h.childAlignment = TextAnchor.UpperCenter;
                 h.padding = new RectOffset(60, 60, 4, 4);
                 Color c = kind == ChatKind.Error ? NoirArt.DangerSoft : NoirArt.TextDim;
-                NoirUI.CreateText("Text", row, text, 22f, c, TextAlignmentOptions.Top, FontStyles.Italic);
+                TextMeshProUGUI sysText = NoirUI.CreateText("Text", row, text, 22f, c, TextAlignmentOptions.Top, FontStyles.Italic);
+                chatLines.Add(new ChatLine { kind = kind, body = sysText, text = text });
             }
             else
             {
@@ -1037,13 +1077,14 @@ namespace GameStudio
                 v.childForceExpandWidth = true;
                 v.childForceExpandHeight = false;
 
-                string speaker = kind == ChatKind.Accusation ? "Your accusation" : detective ? "You" : SuspectDisplayName();
+                string speaker = kind == ChatKind.Accusation ? LocalizationManager.Get("ui_your_accusation") : detective ? LocalizationManager.Get("ui_you") : SuspectDisplayName();
                 Color speakerColor = kind == ChatKind.Accusation ? NoirArt.DangerSoft : detective ? NoirArt.Amber : NoirArt.TextDim;
-                NoirUI.CreateHeading("Speaker", bubble.transform, speaker, 20f, speakerColor, 6f,
+                TextMeshProUGUI speakerText = NoirUI.CreateHeading("Speaker", bubble.transform, speaker, 20f, speakerColor, 6f,
                     detective ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft);
 
                 Color bodyColor = detective ? NoirArt.AmberSoft : NoirArt.Text;
-                NoirUI.CreateText("Body", bubble.transform, text, 26f, bodyColor, TextAlignmentOptions.TopLeft);
+                TextMeshProUGUI bodyText = NoirUI.CreateText("Body", bubble.transform, text, 26f, bodyColor, TextAlignmentOptions.TopLeft);
+                chatLines.Add(new ChatLine { kind = kind, speaker = speakerText, body = bodyText, text = text });
             }
 
             // Çok eski satırları at (bellek ve düzen maliyeti sınırlı kalsın).
@@ -1057,7 +1098,9 @@ namespace GameStudio
             chatScrollFrames = 2;
         }
 
-        private void AddHint(string text)
+        // prepared: çevrim içi turda ortak çağrısı düşünce verilen hazır not. Yalnız ekranda küçük etiketle ayrılır;
+        // etiket sohbet kaydına ve yapay zekâ istemlerine girmez (onlar GameManager/PromptManager'da).
+        private void AddHint(string text, bool prepared = false)
         {
             if (!built || hintsContent == null || hintsEmpty == null || string.IsNullOrWhiteSpace(text)) return;
 
@@ -1070,8 +1113,15 @@ namespace GameStudio
                 }
             }
 
+            if (prepared)
+            {
+                TextMeshProUGUI tag = NoirUI.CreateHeading("HintTag", hintsContent, "", 17f, NoirArt.TextDim, 5f);
+                loc.Bind(tag, "ui_prepared_note");
+            }
+
             TextMeshProUGUI t = NoirUI.CreateText("Hint", hintsContent, "“" + text.Trim() + "”", 24f, NoirArt.AmberSoft);
             hintTexts.Add(t);
+            hintRaw.Add(text.Trim());
             hintScrollFrames = 2;
         }
 
@@ -1083,18 +1133,20 @@ namespace GameStudio
         {
             SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
 
-            view.name.text = s != null && !string.IsNullOrWhiteSpace(s.displayName) ? s.displayName.Trim() : "Unknown suspect";
-            string role = s != null ? s.role : null;
+            view.name.text = s != null && !string.IsNullOrWhiteSpace(s.displayName) ? s.displayName.Trim() : LocalizationManager.Get("ui_unknown_suspect");
+            string role = SuspectText.Role(s);
             view.role.text = string.IsNullOrWhiteSpace(role) ? "" : role.Trim();
 
-            view.summary.text = s != null && !string.IsNullOrWhiteSpace(s.caseFileSummary)
-                ? s.caseFileSummary.Trim()
-                : "The file is empty.";
+            string summary = SuspectText.CaseFileSummary(s);
+            view.summary.text = !string.IsNullOrWhiteSpace(summary)
+                ? summary.Trim()
+                : LocalizationManager.Get("ui_empty_file");
 
             List<string> notes = new List<string>();
-            if (s != null && s.evidenceNotes != null)
+            string[] evidence = SuspectText.EvidenceNotes(s);
+            if (evidence != null)
             {
-                foreach (string note in s.evidenceNotes)
+                foreach (string note in evidence)
                 {
                     if (!string.IsNullOrWhiteSpace(note)) notes.Add("•  " + note.Trim());
                 }
@@ -1148,7 +1200,8 @@ namespace GameStudio
         {
             SuspectProfile s = gm != null ? gm.CurrentSuspect : null;
             suspectName.text = SuspectDisplayName();
-            suspectRole.text = s != null && !string.IsNullOrWhiteSpace(s.role) ? s.role.Trim() : "";
+            string headerRole = SuspectText.Role(s);
+            suspectRole.text = !string.IsNullOrWhiteSpace(headerRole) ? headerRole.Trim() : "";
 
             if (s != null && s.portrait != null)
             {
@@ -1162,7 +1215,9 @@ namespace GameStudio
             }
 
             PartnerProfile p = gm != null ? gm.Partner : null;
-            partnerTitle.text = p != null && !string.IsNullOrWhiteSpace(p.displayName) ? p.displayName.Trim() : "Partner";
+            // Eren'in paneli: üstte "PARTNER DETECTIVE"; ortağın adı alt satırda.
+            partnerTitle.text = LocalizationManager.Get("panel_partner_title");
+            partnerSub.text = p != null && !string.IsNullOrWhiteSpace(p.displayName) ? p.displayName.Trim() : LocalizationManager.Get("ui_notes_wall");
         }
 
         private void FillResult()
@@ -1184,8 +1239,8 @@ namespace GameStudio
             string epilogue = "";
             if (s != null)
             {
-                if (why == GameOverReason.CorrectAccusation) epilogue = s.winEpilogue;
-                else if (why == GameOverReason.WrongAccusation) epilogue = s.loseEpilogue;
+                if (why == GameOverReason.CorrectAccusation) epilogue = SuspectText.WinEpilogue(s);
+                else if (why == GameOverReason.WrongAccusation) epilogue = SuspectText.LoseEpilogue(s);
             }
             bool hasEpilogue = !string.IsNullOrWhiteSpace(epilogue);
             resultEpilogue.gameObject.SetActive(hasEpilogue);
@@ -1195,25 +1250,26 @@ namespace GameStudio
             {
                 case GameOverReason.CorrectAccusation:
                     // Clara ve Marcus katil değil: yalnız katil yakalanınca "CASE CLOSED", yoksa yalan çökmüştür.
-                    resultTitle.text = s != null && s.isKiller ? "CASE CLOSED" : "LIE EXPOSED";
+                    resultTitle.text = LocalizationManager.Get(s != null && s.isKiller ? "ui_result_closed" : "ui_result_exposed");
                     resultTitle.color = NoirArt.Amber;
-                    resultSubtitle.text = "You caught the lie and made it stick.";
+                    resultSubtitle.text = LocalizationManager.Get("ui_result_sub_win");
                     break;
                 case GameOverReason.WrongAccusation:
-                    resultTitle.text = "WRONG CALL";
+                    resultTitle.text = LocalizationManager.Get("ui_result_wrong");
                     resultTitle.color = NoirArt.Danger;
-                    resultSubtitle.text = "You called out the wrong thing. The suspect smiles, and the interview is over.";
+                    resultSubtitle.text = LocalizationManager.Get("ui_result_sub_wrong");
                     break;
                 default:
-                    resultTitle.text = "THE LAWYER ARRIVED";
+                    resultTitle.text = LocalizationManager.Get("ui_result_lawyer");
                     resultTitle.color = NoirArt.Danger;
-                    resultSubtitle.text = "The door opens and the lawyer walks in. Time's up, and the lie walks out with the suspect.";
+                    resultSubtitle.text = LocalizationManager.Get("ui_result_sub_lawyer");
                     break;
             }
 
-            resultLie.text = s != null && !string.IsNullOrWhiteSpace(s.hiddenContradiction)
-                ? s.hiddenContradiction.Trim()
-                : "Not on file.";
+            string lie = SuspectText.HiddenContradiction(s);
+            resultLie.text = !string.IsNullOrWhiteSpace(lie)
+                ? lie.Trim()
+                : LocalizationManager.Get("ui_not_on_file");
 
             // Avukat geldiyse karara bağlanmış bir suçlama yoktur; "Your call" hiç gösterilmez.
             bool hasCall = why != GameOverReason.LawyerArrived && !string.IsNullOrWhiteSpace(lastAccusation);
@@ -1221,7 +1277,7 @@ namespace GameStudio
             resultCall.gameObject.SetActive(hasCall);
             resultCall.text = hasCall ? lastAccusation : "";
 
-            resultTime.text = "TIME LEFT  " + FormatTime(Mathf.CeilToInt(Mathf.Max(0f, remaining)));
+            resultTime.text = LocalizationManager.Get("ui_time_left") + "  " + FormatTime(Mathf.CeilToInt(Mathf.Max(0f, remaining)));
         }
 
         // ================================================================
@@ -1314,7 +1370,7 @@ namespace GameStudio
             accuseInput.gameObject.SetActive(!usesOptions);
             accuseOptionsRoot.SetActive(usesOptions);
             accusePrompt.text = usesOptions ? AccuseOptionsPromptText : AccusePromptText;
-            confirmLabel.text = usesOptions ? "CONFIRM" : "CONFIRM ACCUSATION";
+            confirmLabel.text = LocalizationManager.Get(usesOptions ? "ui_confirm" : "ui_confirm_accusation");
             if (gm != null) accuseInput.characterLimit = gm.MaxInputChars;
         }
 
@@ -1420,7 +1476,7 @@ namespace GameStudio
             canvasGo.AddComponent<GraphicRaycaster>();
             Transform root = canvasGo.transform;
 
-            BuildBackground(root);
+            UIKit.CreateBackground(root);
 
             shakeRoot = NoirUI.CreateRect("ShakeRoot", root);
             NoirUI.Stretch(shakeRoot);
@@ -1430,6 +1486,8 @@ namespace GameStudio
             resultScreen = BuildResultScreen(shakeRoot);
             caseOverlay = BuildCaseOverlay(shakeRoot);
             accuseDialog = BuildAccuseDialog(shakeRoot);
+
+            BuildMenus(root); // ana menü, duraklatma, nasıl oynanır, yapımcılar (UIManager.Menus.cs)
 
             flashImage = NoirUI.CreateImage("RedFlash", root, new Color(1f, 0f, 0f, 0f), NoirArt.EdgeGlow);
             NoirUI.Stretch(flashImage.rectTransform);
@@ -1445,22 +1503,9 @@ namespace GameStudio
             ApplyMood(SuspectMood.Calm, false);
             UpdateCharCounter();
 
+            ShowMenu(MenuKind.Main); // oyun açılışta ana menüyle başlar
+
             canvasGo.SetActive(true);
-        }
-
-        private void BuildBackground(Transform root)
-        {
-            Sprite art = Resources.Load<Sprite>("Art/Background_Room");
-            Sprite sprite = art != null ? art : NoirArt.Background;
-
-            Image fill = NoirUI.CreateImage("BackgroundFill", root, NoirArt.Ink);
-            NoirUI.Stretch(fill.rectTransform);
-
-            // Ekranı en-boy oranını bozmadan kaplar (taşan kısım kırpılır).
-            Image bg = NoirUI.CreateImage("Background", root, Color.white, sprite);
-            AspectRatioFitter fitter = bg.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            fitter.aspectRatio = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
         }
 
         // Üstten y biriminde, verilen yükseklikte, iki yandan boşluklu yatay şerit.
@@ -1512,19 +1557,20 @@ namespace GameStudio
                 y += 72f;
             }
 
-            TextMeshProUGUI label = NoirUI.CreateHeading("CaseFileLabel", panelRt, "CASE FILE", 28f, NoirArt.TextDim, 22f, TextAlignmentOptions.Top);
+            TextMeshProUGUI label = NoirUI.CreateHeading("CaseFileLabel", panelRt, "", 28f, NoirArt.TextDim, 22f, TextAlignmentOptions.Top);
+            loc.Bind(label, "ui_case_file");
             TopStrip(label.rectTransform, y, 36f, 40f);
             y += 50f;
 
             view.name = NoirUI.CreateHeading("SuspectName", panelRt, "", 40f, NoirArt.Text, 6f, TextAlignmentOptions.Top);
             view.name.textWrappingMode = TextWrappingModes.NoWrap;
-            view.name.overflowMode = TextOverflowModes.Ellipsis;
+            view.name.overflowMode = TextOverflowModes.Truncate;
             TopStrip(view.name.rectTransform, y, 52f, 40f);
             y += 54f;
 
             view.role = NoirUI.CreateText("SuspectRole", panelRt, "", 24f, NoirArt.Amber, TextAlignmentOptions.Top, FontStyles.Italic);
             view.role.textWrappingMode = TextWrappingModes.NoWrap;
-            view.role.overflowMode = TextOverflowModes.Ellipsis;
+            view.role.overflowMode = TextOverflowModes.Truncate;
             TopStrip(view.role.rectTransform, y, 34f, 40f);
             y += 48f;
 
@@ -1539,21 +1585,23 @@ namespace GameStudio
 
             view.summary = NoirUI.CreateText("Summary", content, "", 26f, NoirArt.Text);
             view.summary.lineSpacing = 6f;
-            view.evidenceHeading = NoirUI.CreateHeading("EvidenceHeading", content, "Evidence", 26f, NoirArt.Amber, 12f);
+            view.evidenceHeading = NoirUI.CreateHeading("EvidenceHeading", content, "", 26f, NoirArt.Amber, 12f);
+            loc.Bind(view.evidenceHeading, "ui_evidence");
             view.evidenceHeading.margin = new Vector4(0f, 12f, 0f, 0f);
             view.evidence = NoirUI.CreateText("Evidence", content, "", 25f, NoirArt.Text);
             view.evidence.paragraphSpacing = 14f;
 
             if (isScreen)
             {
-                TextMeshProUGUI rules = NoirUI.CreateText("Rules", panelRt, RulesText, 24f, NoirArt.TextDim, TextAlignmentOptions.Center);
+                TextMeshProUGUI rules = NoirUI.CreateText("Rules", panelRt, "", 24f, NoirArt.TextDim, TextAlignmentOptions.Center);
+                loc.Bind(rules, "ui_rules");
                 BottomStrip(rules.rectTransform, 150f, 66f, 80f);
 
                 view.status = NoirUI.CreateText("Status", panelRt, "", 22f, NoirArt.AmberSoft, TextAlignmentOptions.Center, FontStyles.Italic);
                 BottomStrip(view.status.rectTransform, 112f, 34f, 80f);
 
                 TextMeshProUGUI btnLabel;
-                Button begin = NoirUI.CreateButton("BeginButton", panelRt, "Begin interrogation", 28f, NoirButtonStyle.Primary, OnBeginClicked, out btnLabel);
+                Button begin = UIKit.CreateButton(panelRt, loc, "BeginButton", "ui_begin", 28f, NoirButtonStyle.Primary, UIKit.WithClick(OnBeginClicked), out btnLabel);
                 NoirUI.Place(begin.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                     new Vector2(0f, 28f), new Vector2(480f, 76f));
             }
@@ -1564,7 +1612,7 @@ namespace GameStudio
                 BottomStrip(view.status.rectTransform, 104f, 32f, 80f);
 
                 TextMeshProUGUI btnLabel;
-                Button close = NoirUI.CreateButton("CloseButton", panelRt, "Close", 26f, NoirButtonStyle.Secondary, CloseCaseOverlay, out btnLabel);
+                Button close = UIKit.CreateButton(panelRt, loc, "CloseButton", "ui_close", 26f, NoirButtonStyle.Secondary, UIKit.WithClick(CloseCaseOverlay), out btnLabel);
                 NoirUI.Place(close.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                     new Vector2(0f, 28f), new Vector2(300f, 68f));
             }
@@ -1580,9 +1628,13 @@ namespace GameStudio
             caseFileView = BuildCaseFileView(screen, true);
 
             TextMeshProUGUI quitLabel;
-            Button quit = NoirUI.CreateButton("QuitButton", screen, "Quit", 24f, NoirButtonStyle.Secondary, QuitGame, out quitLabel);
+            Button quit = UIKit.CreateButton(screen, loc, "QuitButton", "menu_quit", 24f, NoirButtonStyle.Secondary, UIKit.WithClick(QuitGame), out quitLabel);
             NoirUI.Place(quit.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-Margin, Margin), new Vector2(170f, 60f));
+                new Vector2(-Margin, Margin), new Vector2(190f, 60f));
+            Button mainMenu = UIKit.CreateButton(screen, loc, "MainMenuButton", "menu_main", 24f, NoirButtonStyle.Secondary, UIKit.WithClick(OnMainMenuFromScreen), out quitLabel);
+            NoirUI.Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(Margin, Margin), new Vector2(228f, 60f));
+            UIKit.CreateLangButton(screen, loc, new Vector2(Margin, Margin));
             return screen.gameObject;
         }
 
@@ -1606,9 +1658,10 @@ namespace GameStudio
             title.textWrappingMode = TextWrappingModes.NoWrap;
             NoirUI.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(Margin + 4f, -Margin), new Vector2(560f, HeaderHeight));
-            TextMeshProUGUI room = NoirUI.CreateHeading("Room", screen, "Interrogation room", 22f, NoirArt.TextFaint, 10f, TextAlignmentOptions.MidlineLeft, false);
+            TextMeshProUGUI room = NoirUI.CreateHeading("Room", screen, "", 22f, NoirArt.TextFaint, 10f, TextAlignmentOptions.MidlineLeft, false);
+            loc.Bind(room, "panel_suspect_title"); // Eren: "INTERROGATION ROOM"
             room.textWrappingMode = TextWrappingModes.NoWrap;
-            room.overflowMode = TextOverflowModes.Ellipsis;
+            room.overflowMode = TextOverflowModes.Truncate;
             // "Interrogation room" başlığı ile rozetin arasını doldurur; rozetin sol kenarından Gap kadar önce biter,
             // böylece dar ekranda (4:3) üst üste binmez, sığmazsa üç noktayla kısalır.
             RectTransform roomRt = room.rectTransform;
@@ -1616,19 +1669,27 @@ namespace GameStudio
             roomRt.anchorMax = new Vector2(1f, 1f);
             roomRt.pivot = new Vector2(0f, 1f);
             roomRt.offsetMin = new Vector2(Margin + RoomLabelX, -(Margin + HeaderHeight));
-            roomRt.offsetMax = new Vector2(-(Margin + BadgeWidth + Gap), -Margin);
+            roomRt.offsetMax = new Vector2(-(Margin + HeaderButtonsWidth + BadgeWidth + Gap), -Margin);
 
             Image badge = NoirUI.CreateImage("OfflineBadge", screen, new Color(0.30f, 0.07f, 0.06f, 0.92f), NoirArt.Rounded, true);
             NoirUI.AddFrame(badge.transform, new Color(NoirArt.Danger.r, NoirArt.Danger.g, NoirArt.Danger.b, 0.8f));
             NoirUI.Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-Margin, -Margin - 4f), new Vector2(BadgeWidth, 46f));
-            TextMeshProUGUI badgeText = NoirUI.CreateHeading("Text", badge.transform, "OFFLINE — SCRIPTED INTERROGATION", 22f, NoirArt.DangerSoft, 6f, TextAlignmentOptions.Center);
+                new Vector2(-(Margin + HeaderButtonsWidth), -Margin - 4f), new Vector2(BadgeWidth, 46f));
+            TextMeshProUGUI badgeText = NoirUI.CreateHeading("Text", badge.transform, "", 22f, NoirArt.DangerSoft, 6f, TextAlignmentOptions.Center);
+            loc.Bind(badgeText, "ui_offline_badge");
             badgeText.textWrappingMode = TextWrappingModes.NoWrap;
             badgeText.enableAutoSizing = true; // rozet daraldı; metin sığmazsa 20'ye kadar küçülür
             badgeText.fontSizeMin = 20f;
             badgeText.fontSizeMax = 22f;
             NoirUI.Stretch(badgeText.rectTransform, 10f, 4f, 10f, 4f);
             offlineBadge = badge.gameObject;
+
+            // Sağ üst: PAUSE ve TR/EN düğmeleri (Esc de duraklatır)
+            TextMeshProUGUI pauseLabel;
+            pauseButton = UIKit.CreateButton(screen, loc, "PauseButton", "menu_pause", 22f, NoirButtonStyle.Secondary, UIKit.WithClick(OpenPause), out pauseLabel);
+            NoirUI.Place(pauseButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-(Margin + UITheme.LangButtonWidth + 12f), -Margin - 2f), new Vector2(UITheme.PauseHeaderButtonWidth, UITheme.LangButtonHeight));
+            UIKit.CreateLangButton(screen, loc, new Vector2(Margin, Margin + 2f));
 
             BuildPartnerPanel(screen);
             BuildSuspectPanel(screen);
@@ -1644,7 +1705,7 @@ namespace GameStudio
             partnerPanel.anchorMax = new Vector2(0f, 1f);
             partnerPanel.pivot = new Vector2(0f, 0.5f);
 
-            partnerTitle = NoirUI.CreateHeading("PartnerName", partnerPanel, "Partner", 30f, NoirArt.Amber, 8f);
+            partnerTitle = NoirUI.CreateHeading("PartnerName", partnerPanel, LocalizationManager.Get("panel_partner_title"), 30f, NoirArt.Amber, 8f);
             // Ortak adı (ör. Det. Arthur "Artie" Miller) uzun: en fazla iki satıra sarılır, sığmazsa 20 puntoya kadar küçülür.
             // (Yazı tipinde üç nokta karakteri yok; eski NoWrap + Ellipsis adı düz kesiyordu.)
             partnerTitle.textWrappingMode = TextWrappingModes.Normal;
@@ -1655,7 +1716,12 @@ namespace GameStudio
             TopStrip(partnerTitle.rectTransform, 22f, PartnerNameHeight, 24f);
 
             // Altındaki her şey iki satırlık ad yüksekliği kadar (PartnerNameShift) aşağıdadır.
-            TextMeshProUGUI sub = NoirUI.CreateHeading("Sub", partnerPanel, "Notes from the wall", 20f, NoirArt.TextDim, 4f, TextAlignmentOptions.TopLeft, false);
+            TextMeshProUGUI sub = NoirUI.CreateHeading("Sub", partnerPanel, LocalizationManager.Get("ui_notes_wall"), 20f, NoirArt.TextDim, 4f, TextAlignmentOptions.TopLeft, false);
+            sub.textWrappingMode = TextWrappingModes.NoWrap;
+            sub.enableAutoSizing = true;
+            sub.fontSizeMin = 14f;
+            sub.fontSizeMax = 20f;
+            partnerSub = sub;
             TopStrip(sub.rectTransform, 64f + PartnerNameShift, 28f, 24f);
 
             Image sep = NoirUI.CreateImage("Separator", partnerPanel, NoirArt.AmberFrame);
@@ -1664,8 +1730,9 @@ namespace GameStudio
             hintsScroll = NoirUI.CreateScroll("Hints", partnerPanel, 18f, new RectOffset(0, 8, 4, 8), out hintsContent);
             NoirUI.Stretch((RectTransform)hintsScroll.transform, 24f, 20f, 12f, 116f + PartnerNameShift);
 
-            hintsEmpty = NoirUI.CreateText("Waiting", partnerPanel, PartnerWaitingText, 22f, NoirArt.TextFaint, TextAlignmentOptions.TopLeft, FontStyles.Italic);
+            hintsEmpty = NoirUI.CreateText("Waiting", partnerPanel, "", 22f, NoirArt.TextFaint, TextAlignmentOptions.TopLeft, FontStyles.Italic);
             NoirUI.Stretch(hintsEmpty.rectTransform, 24f, 20f, 24f, 120f + PartnerNameShift);
+            loc.Bind(hintsEmpty, "ui_partner_waiting");
         }
 
         private void BuildSuspectPanel(Transform parent)
@@ -1682,8 +1749,8 @@ namespace GameStudio
                 new Vector2(28f, -PortraitTop), new Vector2(PortraitWidth, PortraitHeight));
             Image backing = NoirUI.CreateImage("Backing", portraitBox, NoirArt.Ink);
             NoirUI.Stretch(backing.rectTransform);
-            portraitImage = NoirUI.CreateImage("Picture", portraitBox, Color.white, NoirArt.Silhouette);
-            NoirUI.Stretch(portraitImage.rectTransform, 6f, 6f, 6f, 6f);
+            // Eren'in resimlerindeki 1 piksellik açık kenar çizgisi, taşan ve maskelenen resimle gizlenir.
+            portraitImage = UIKit.CreatePicture(portraitBox, "Picture", NoirArt.Silhouette, 6f);
             portraitFrame = NoirUI.CreateImage("Frame", portraitBox, NoirArt.FrameNeutral, NoirArt.Frame, true);
             portraitFrame.pixelsPerUnitMultiplier = 0.5f; // daha kalın çizgi
             NoirUI.Stretch(portraitFrame.rectTransform);
@@ -1705,8 +1772,9 @@ namespace GameStudio
 
             suspectName = NoirUI.CreateHeading("Name", info, "", 28f, NoirArt.Text, 4f);
             suspectRole = NoirUI.CreateText("Role", info, "", 22f, NoirArt.Amber, TextAlignmentOptions.TopLeft, FontStyles.Italic);
-            TextMeshProUGUI moodLabel = NoirUI.CreateHeading("MoodLabel", info, "Demeanor", 20f, NoirArt.TextFaint, 8f, TextAlignmentOptions.TopLeft, false);
+            TextMeshProUGUI moodLabel = NoirUI.CreateHeading("MoodLabel", info, "", 20f, NoirArt.TextFaint, 8f, TextAlignmentOptions.TopLeft, false);
             moodLabel.margin = new Vector4(0f, 8f, 0f, 0f);
+            loc.Bind(moodLabel, "ui_demeanor");
             moodText = NoirUI.CreateHeading("Mood", info, "CALM", 30f, NoirArt.TextDim, 10f);
 
             // Sohbet alanı
@@ -1717,13 +1785,13 @@ namespace GameStudio
             NoirUI.Stretch((RectTransform)chatScroll.transform, 4f, 4f, 6f, 4f);
 
             // "Yazıyor" göstergesi (yalnız şüphelinin cevabı beklenirken)
-            typingText = NoirUI.CreateText("Typing", suspectPanel, "", 22f, NoirArt.TextDim, TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
+            typingText = NoirUI.CreateText("Typing", suspectPanel, "", 28f, NoirArt.Text, TextAlignmentOptions.MidlineLeft, FontStyles.Italic); // projeksiyonda okunsun
             RectTransform trt = typingText.rectTransform;
             trt.anchorMin = new Vector2(0f, 0f);
             trt.anchorMax = new Vector2(1f, 0f);
             trt.pivot = new Vector2(0f, 0f);
-            trt.offsetMin = new Vector2(chatLeft + 16f, 16f);
-            trt.offsetMax = new Vector2(-24f, 56f);
+            trt.offsetMin = new Vector2(chatLeft + 16f, 12f);
+            trt.offsetMax = new Vector2(-24f, 58f);
             typingText.textWrappingMode = TextWrappingModes.NoWrap;
             typingText.gameObject.SetActive(false);
         }
@@ -1737,8 +1805,9 @@ namespace GameStudio
             bottomBar.pivot = new Vector2(0.5f, 0f);
 
             // Sol: avukat sayacı
-            TextMeshProUGUI timerLabel = NoirUI.CreateHeading("TimerLabel", bottomBar, "Lawyer ETA", 22f, NoirArt.TextDim, 8f, TextAlignmentOptions.BottomLeft);
+            TextMeshProUGUI timerLabel = NoirUI.CreateHeading("TimerLabel", bottomBar, "", 22f, NoirArt.TextDim, 8f, TextAlignmentOptions.BottomLeft);
             timerLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            loc.Bind(timerLabel, "lawyer_eta_label"); // Eren: "LAWYER ETA"
             NoirUI.Place(timerLabel.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f),
                 new Vector2(28f, 20f), new Vector2(TimerBlockWidth, 32f));
             timerText = NoirUI.CreateHeading("Timer", bottomBar, "05:00", 60f, NoirArt.Text, 6f, TextAlignmentOptions.TopLeft);
@@ -1748,11 +1817,11 @@ namespace GameStudio
 
             // Sağ: dava dosyası ve suçlama
             TextMeshProUGUI accuseLabel;
-            accuseButton = NoirUI.CreateButton("AccuseButton", bottomBar, "Accuse", 28f, NoirButtonStyle.Danger, OpenAccuseDialog, out accuseLabel);
+            accuseButton = UIKit.CreateButton(bottomBar, loc, "AccuseButton", "btn_accuse", 28f, NoirButtonStyle.Danger, OpenAccuseDialog, out accuseLabel);
             NoirUI.Place(accuseButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-28f, 0f), new Vector2(BarButtonWidth, 76f));
             TextMeshProUGUI caseLabel;
-            caseFileButton = NoirUI.CreateButton("CaseFileButton", bottomBar, "Case file", 24f, NoirButtonStyle.Secondary, OpenCaseOverlay, out caseLabel);
+            caseFileButton = UIKit.CreateButton(bottomBar, loc, "CaseFileButton", "ui_case_file", 24f, NoirButtonStyle.Secondary, UIKit.WithClick(OpenCaseOverlay), out caseLabel);
             NoirUI.Place(caseFileButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-28f - BarButtonWidth - Gap, 0f), new Vector2(BarButtonWidth, 76f));
 
@@ -1769,7 +1838,8 @@ namespace GameStudio
             onlineGroup = online.gameObject;
 
             int maxChars = gm != null ? gm.MaxInputChars : 300;
-            questionInput = NoirUI.CreateInputField("QuestionInput", online, "Ask the suspect a question...", 26f, false, maxChars);
+            questionInput = NoirUI.CreateInputField("QuestionInput", online, "", 26f, false, maxChars);
+            loc.Bind((TMP_Text)questionInput.placeholder, "ui_question_ph");
             RectTransform qrt = (RectTransform)questionInput.transform;
             qrt.anchorMin = new Vector2(0f, 0.5f);
             qrt.anchorMax = new Vector2(1f, 0.5f);
@@ -1780,7 +1850,7 @@ namespace GameStudio
             questionInput.onValueChanged.AddListener(_ => UpdateCharCounter());
 
             TextMeshProUGUI askLabel;
-            askButton = NoirUI.CreateButton("AskButton", online, "Ask", 26f, NoirButtonStyle.Primary, OnAskClicked, out askLabel);
+            askButton = UIKit.CreateButton(online, loc, "AskButton", "btn_ask", 26f, NoirButtonStyle.Primary, OnAskClicked, out askLabel);
             NoirUI.Place(askButton.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(0f, 10f), new Vector2(160f, 68f));
 
@@ -1798,12 +1868,14 @@ namespace GameStudio
             NoirUI.Stretch(offlineRt);
             offlineGroup = offlineRt.gameObject;
 
-            TextMeshProUGUI choicesLabel = NoirUI.CreateHeading("ChoicesLabel", offlineRt, "Prepared questions  (keys 1-9)", 20f, NoirArt.TextDim, 6f, TextAlignmentOptions.TopLeft, false);
+            TextMeshProUGUI choicesLabel = NoirUI.CreateHeading("ChoicesLabel", offlineRt, "", 20f, NoirArt.TextDim, 6f, TextAlignmentOptions.TopLeft, false);
             TopStrip(choicesLabel.rectTransform, 0f, 28f, 0f);
+            loc.Bind(choicesLabel, "ui_prepared");
             choicesScroll = NoirUI.CreateScroll("Choices", offlineRt, 8f, new RectOffset(0, 8, 0, 0), out choicesContent);
             NoirUI.Stretch((RectTransform)choicesScroll.transform, 0f, 0f, 0f, 34f);
-            noChoices = NoirUI.CreateText("NoChoices", offlineRt, NoChoicesText, 24f, NoirArt.AmberSoft, TextAlignmentOptions.Center, FontStyles.Italic);
+            noChoices = NoirUI.CreateText("NoChoices", offlineRt, "", 24f, NoirArt.AmberSoft, TextAlignmentOptions.Center, FontStyles.Italic);
             NoirUI.Stretch(noChoices.rectTransform, 0f, 0f, 0f, 34f);
+            loc.Bind(noChoices, "ui_no_choices");
         }
 
         // ---- Suçlama penceresi ----
@@ -1822,17 +1894,20 @@ namespace GameStudio
             prt.anchoredPosition = Vector2.zero;
             prt.sizeDelta = new Vector2(1100f, 0f);
 
-            TextMeshProUGUI title = NoirUI.CreateHeading("Title", prt, "Accusation", 40f, NoirArt.Danger, 16f, TextAlignmentOptions.Top);
+            TextMeshProUGUI title = NoirUI.CreateHeading("Title", prt, "", 40f, NoirArt.Danger, 16f, TextAlignmentOptions.Top);
+            loc.Bind(title, "ui_accusation");
             TopStrip(title.rectTransform, 30f, 52f, 40f);
 
             accusePrompt = NoirUI.CreateText("Prompt", prt, AccusePromptText, 26f, NoirArt.Text, TextAlignmentOptions.Top);
             TopStrip(accusePrompt.rectTransform, 92f, 70f, 60f);
 
-            TextMeshProUGUI warning = NoirUI.CreateText("Warning", prt, AccuseWarningText, 22f, NoirArt.DangerSoft, TextAlignmentOptions.Top, FontStyles.Italic);
+            TextMeshProUGUI warning = NoirUI.CreateText("Warning", prt, "", 22f, NoirArt.DangerSoft, TextAlignmentOptions.Top, FontStyles.Italic);
             TopStrip(warning.rectTransform, 164f, 34f, 60f);
+            loc.Bind(warning, "ui_accuse_warning");
 
             int maxChars = gm != null ? gm.MaxInputChars : 300;
-            accuseInput = NoirUI.CreateInputField("AccuseInput", prt, "The suspect said... but the evidence shows...", 26f, true, maxChars);
+            accuseInput = NoirUI.CreateInputField("AccuseInput", prt, "", 26f, true, maxChars);
+            loc.Bind((TMP_Text)accuseInput.placeholder, "ui_accuse_ph");
             NoirUI.Stretch((RectTransform)accuseInput.transform, 60f, 180f, 60f, 212f);
             accuseInput.onValueChanged.AddListener(_ => RefreshAccuseDialog());
 
@@ -1846,11 +1921,11 @@ namespace GameStudio
             BottomStrip(accuseStatus.rectTransform, 116f, 50f, 60f);
 
             TextMeshProUGUI cancelLabel;
-            cancelButton = NoirUI.CreateButton("CancelButton", prt, "Cancel", 24f, NoirButtonStyle.Secondary, CloseAccuseDialog, out cancelLabel);
+            cancelButton = UIKit.CreateButton(prt, loc, "CancelButton", "ui_cancel", 24f, NoirButtonStyle.Secondary, UIKit.WithClick(CloseAccuseDialog), out cancelLabel);
             NoirUI.Place(cancelButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(1f, 0f),
                 new Vector2(-12f, 32f), new Vector2(240f, 72f));
 
-            confirmButton = NoirUI.CreateButton("ConfirmButton", prt, "Confirm accusation", 26f, NoirButtonStyle.Danger, OnConfirmClicked, out confirmLabel);
+            confirmButton = UIKit.CreateButton(prt, loc, "ConfirmButton", "ui_confirm_accusation", 26f, NoirButtonStyle.Danger, OnConfirmClicked, out confirmLabel);
             NoirUI.Place(confirmButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
                 new Vector2(12f, 32f), new Vector2(420f, 72f));
 
@@ -1891,9 +1966,10 @@ namespace GameStudio
             resultEpilogue = NoirUI.CreateText("Epilogue", content, "", 26f, NoirArt.Text);
             resultEpilogue.margin = new Vector4(0f, 0f, 0f, 18f);
 
-            NoirUI.CreateHeading("LieHeading", content, "The lie:", 26f, NoirArt.Amber, 12f);
+            loc.Bind(NoirUI.CreateHeading("LieHeading", content, "", 26f, NoirArt.Amber, 12f), "ui_the_lie");
             resultLie = NoirUI.CreateText("Lie", content, "", 26f, NoirArt.Text);
-            resultCallHeading = NoirUI.CreateHeading("CallHeading", content, "Your call:", 26f, NoirArt.Amber, 12f);
+            resultCallHeading = NoirUI.CreateHeading("CallHeading", content, "", 26f, NoirArt.Amber, 12f);
+            loc.Bind(resultCallHeading, "ui_your_call");
             resultCallHeading.margin = new Vector4(0f, 14f, 0f, 0f);
             resultCall = NoirUI.CreateText("Call", content, "", 24f, NoirArt.TextDim, TextAlignmentOptions.TopLeft, FontStyles.Italic);
 
@@ -1903,14 +1979,19 @@ namespace GameStudio
             resultTime = NoirUI.CreateHeading("TimeLeft", prt, "", 26f, NoirArt.TextDim, 10f, TextAlignmentOptions.Center);
             BottomStrip(resultTime.rectTransform, 124f, 38f, 80f);
 
+            // Üç düğme yan yana: YENİ DAVA, ANA MENÜ, ÇIKIŞ (ortadan simetrik, pivot sol-alt)
             TextMeshProUGUI newLabel;
-            Button newCase = NoirUI.CreateButton("NewCaseButton", prt, "New case", 28f, NoirButtonStyle.Primary, OnRestartClicked, out newLabel);
-            NoirUI.Place(newCase.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(1f, 0f),
-                new Vector2(-12f, 36f), new Vector2(340f, 76f));
+            Button newCase = UIKit.CreateButton(prt, loc, "NewCaseButton", "menu_new_case", 28f, NoirButtonStyle.Primary, UIKit.WithClick(OnRestartClicked), out newLabel);
+            NoirUI.Place(newCase.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
+                new Vector2(-456f, 36f), new Vector2(330f, 76f));
+            TextMeshProUGUI mainLabel;
+            Button mainMenu = UIKit.CreateButton(prt, loc, "MainMenuButton", "menu_main", 26f, NoirButtonStyle.Secondary, UIKit.WithClick(OnMainMenuFromScreen), out mainLabel);
+            NoirUI.Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
+                new Vector2(-110f, 36f), new Vector2(330f, 76f));
             TextMeshProUGUI quitLabel;
-            Button quit = NoirUI.CreateButton("QuitButton", prt, "Quit", 26f, NoirButtonStyle.Secondary, QuitGame, out quitLabel);
+            Button quit = UIKit.CreateButton(prt, loc, "QuitButton", "menu_quit", 26f, NoirButtonStyle.Secondary, UIKit.WithClick(QuitGame), out quitLabel);
             NoirUI.Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
-                new Vector2(12f, 36f), new Vector2(240f, 76f));
+                new Vector2(236f, 36f), new Vector2(220f, 76f));
 
             return screen.gameObject;
         }

@@ -19,6 +19,13 @@
 //   sfx_win        — kazanma motifi
 //   sfx_lose       — kaybetme motifi
 //   sfx_error      — hata (kısa donuk ton)
+//   music_menu     — ana menü müziği (yalnız dosya varsa; kodla üretilen yedeği yok). Ana menü, yapımcılar ve
+//                    menüden açılan "nasıl oynanır" ekranında çalar; sorguya geçerken söner
+//   sfx_ui_click   — menü ve geri düğmelerinin tıkı (yalnız dosya varsa; UIManager PlayUiClick çağırır)
+//
+// Şu an Resources/Audio altındaki dosyalar Raşit'in sesleridir (kaynak adları ve dönüşümler:
+// Shared/GameStudio/rasit-sesler/UYGULANAN-SESLER.md). sfx_reply, sfx_accuse, sfx_rattled, sfx_error için dosya
+// YOKTUR; bunlar kodla üretilen seslerle çalar (AudioSynth).
 //
 // Ses düzeyi: MasterVolume (0–1, PlayerPrefs'te saklanır) ve Muted (saklanmaz, her açılışta ses açık). M tuşu sesi kapatır/açar
 // (yazı kutusuna yazarken tetiklenmez).
@@ -44,12 +51,26 @@ namespace GameStudio
 
         [SerializeField] private GameManager gameManager = null;
 
+        // Bütün ses düzeyleri burada (Raşit'in yerleşim planı: ilk prova değerleri). Sahnede AudioManager
+        // kayıtlı değil, kendini koddan kurar; bu değerleri Inspector geçersiz kılmaz.
         [Header("Seviyeler (0–1)")]
-        [SerializeField] private float ambientLevel = 0.14f;
-        [SerializeField] private float tensionLevel = 0.22f;     // Rattled'daki en yüksek düzey
-        [SerializeField] private float tickLevel = 0.2f;
-        [SerializeField] private float tickLevelFinal = 0.3f;
+        [SerializeField] private float ambientLevel = 0.14f;     // yağmur; duraklatmada yarıya iner
+        [SerializeField] private float tensionLevel = 0.065f;    // Rattled'daki en yüksek düzey (filtreli nabız); sakin 0,029, gergin 0,046
+        [SerializeField] private float tickLevel = 0.075f;
+        [SerializeField] private float tickLevelFinal = 0.12f;
+        [SerializeField] private float menuMusicLevel = 0.13f;   // ana menü müziği
         [SerializeField] private float sfxLevel = 0.8f;          // bütün efektlerin ortak çarpanı
+
+        [Header("Efekt kazançları (sfxLevel ile çarpılır)")]
+        [SerializeField] private float warningGain = 0.55f;
+        [SerializeField] private float messageGain = 0.26f;
+        [SerializeField] private float hintGain = 0.55f;
+        [SerializeField] private float resultGain = 0.48f;       // kazanma ve kaybetme
+        [SerializeField] private float replyGain = 0.35f;
+        [SerializeField] private float accuseGain = 0.75f;
+        [SerializeField] private float rattledGain = 0.55f;
+        [SerializeField] private float errorGain = 0.4f;
+        [SerializeField] private float clickGain = 0.2f;
 
         [Header("Tik tak (saniye)")]
         [SerializeField] private float tickInterval = 1f;
@@ -58,8 +79,29 @@ namespace GameStudio
         [Header("Geçiş süreleri (saniye)")]
         [SerializeField] private float ambientFadeIn = 2f;
         [SerializeField] private float tensionFade = 1.5f;
+        [SerializeField] private float menuFadeIn = 1.5f;
+        [SerializeField] private float menuFadeOut = 0.6f;       // sorguya geçerken menü müziği bu sürede söner
+
+        [Header("Uyarı anı (30 sn)")]
+        [SerializeField] private float warningTensionDuck = 0.35f;   // uyarıda gerilim hedefi bununla çarpılır
+        [SerializeField] private float warningTensionDuckSeconds = 2f;
+        [SerializeField] private float hintDeferSeconds = 0.7f;      // uyarıyla çakışan ipucunun yalnız SESİ bu kadar ertelenir
+        [SerializeField] private float pausedAmbientFactor = 0.5f;   // duraklatmada yağmur çarpanı
 
         public static AudioManager Instance { get; private set; }
+
+        // Ana menü, yapımcılar ya da menüden açılan "nasıl oynanır" ekranı açık mı? UIManager yazar, burası okur
+        // (hangisinin önce kurulduğu önemli değil; AudioManager her karede bakar). Duraklatma menüsünde false'tur.
+        public static bool MenuVisible { get; set; }
+
+        // Menü ve geri düğmelerinin tıkı. Ses yöneticisi ya da dosya yoksa sessizce hiçbir şey yapmaz.
+        public static void PlayUiClick()
+        {
+            if (Instance != null)
+            {
+                Instance.PlayClick();
+            }
+        }
 
         // ---- Ses düzeyi (arayüz ileride buna bağlanabilir) ----
         private float masterVolume = DefaultVolume;
@@ -91,7 +133,10 @@ namespace GameStudio
         private AudioSource tensionSource;
         private AudioSource tickSource;
         private AudioSource sfxSource;
+        private AudioSource menuSource;   // ana menü müziği
+        private AudioSource uiSource;     // menü tıkları (sfxSource'tan ayrı: tur sıfırlanınca kesilmesin)
 
+        private AudioClip menuClip, clickClip; // yalnız dosyadan; yoksa null kalır ve sessiz geçilir
         private AudioClip ambientClip, tensionClip, tickClip;
         private AudioClip messageClip, replyClip, hintClip, accuseClip, rattledClip;
         private AudioClip warningClip, winClip, loseClip, errorClip;
@@ -110,6 +155,10 @@ namespace GameStudio
         private SuspectMood mood = SuspectMood.Calm;
         private float lastAccuseTime = -10f;
         private Coroutine pendingResult;
+        private Coroutine deferredHint;        // uyarıyla çakışan ipucunun ertelenmiş sesi
+        private float warningTime = -10f;      // uyarının çaldığı an (unscaled)
+        private float tensionDuckUntil;        // gerilim bu ana kadar kısık tutulur (unscaled)
+        private bool menuWasVisible;
         private Coroutine clipWarmupRoutine;
         private bool allClipsLoaded;
 
@@ -189,6 +238,7 @@ namespace GameStudio
 
         private void OnDisable()
         {
+            StopDeferredHint();
             // Yalnız bileşen kapatılınca (enabled = false) coroutine durmaz; tekrar açılınca çift hazırlık olmasın diye durdur.
             if (clipWarmupRoutine != null)
             {
@@ -239,13 +289,22 @@ namespace GameStudio
             }
 
             float dt = Time.unscaledDeltaTime;
+            bool paused = gameManager != null && gameManager.IsPaused;
 
-            // Ortam: açılışta yavaşça gelir, sonra sabit.
-            ambientSource.volume = Mathf.MoveTowards(ambientSource.volume, ambientLevel,
+            UpdateMenuMusic(dt);
+
+            // Ortam: açılışta yavaşça gelir, sonra sabit. Duraklatmada yarıya iner, dönünce geri gelir.
+            float ambientTarget = paused ? ambientLevel * pausedAmbientFactor : ambientLevel;
+            ambientSource.volume = Mathf.MoveTowards(ambientSource.volume, ambientTarget,
                 ambientLevel / Mathf.Max(0.01f, ambientFadeIn) * dt);
 
-            // Gergin fon: yalnız sorguda; ruh hâline göre düzey.
-            float tensionTarget = interrogating ? tensionLevel * MoodFactor(mood) : 0f;
+            // Gergin fon: yalnız sorguda; ruh hâline göre düzey. Duraklatmada hedef sıfır (bas nabzı susar),
+            // 30 sn uyarısının başında kısa süre kısılır; ikisinde de mevcut geçişle (tensionFade) toparlanır.
+            float tensionTarget = interrogating && !paused ? tensionLevel * MoodFactor(mood) : 0f;
+            if (tensionTarget > 0f && Time.unscaledTime < tensionDuckUntil)
+            {
+                tensionTarget *= warningTensionDuck;
+            }
             tensionSource.volume = Mathf.MoveTowards(tensionSource.volume, tensionTarget,
                 tensionLevel / Mathf.Max(0.01f, tensionFade) * dt);
             if (tensionTarget > 0f)
@@ -265,7 +324,7 @@ namespace GameStudio
             }
 
             // Saat: sorgu sürerken ve sayaç akarken (Busy'de sayaç durur, tik tak da durur).
-            if (interrogating && !busy)
+            if (interrogating && !busy && !(gameManager != null && gameManager.IsPaused))
             {
                 tickTimer += Time.deltaTime;
                 float interval = finalPhase ? tickIntervalFinal : tickInterval;
@@ -293,15 +352,19 @@ namespace GameStudio
             switch (state)
             {
                 case GameState.CaseFile:
-                    // Yeni tur: her şey başa döner.
+                    // Yeni tur: her şey başa döner (eski turun sonuç sesi, ertelenmiş ipucu sesi, uyarı kısması dahil).
                     StopPendingResult();
+                    StopDeferredHint();
                     interrogating = false;
                     busy = false;
                     finalPhase = false;
                     warningPlayed = false;
+                    warningTime = -10f;
+                    tensionDuckUntil = 0f;
                     tock = false;
                     tickTimer = 0f;
                     if (sfxSource != null) sfxSource.Stop();
+                    if (tickSource != null) tickSource.Stop();
                     break;
 
                 case GameState.Interrogating:
@@ -329,29 +392,67 @@ namespace GameStudio
             if (finalPhase && remaining > 0f && !warningPlayed)
             {
                 warningPlayed = true;
-                PlaySfx(EnsureClip(ref warningClip, "sfx_warning", AudioSynth.Warning), 0.6f);
+                warningTime = Time.unscaledTime;
+                tensionDuckUntil = warningTime + warningTensionDuckSeconds; // gerilim ~2 sn kısılır, sonra mevcut geçişle döner
+                PlaySfx(EnsureClip(ref warningClip, "sfx_warning", AudioSynth.Warning), warningGain);
             }
         }
 
         private void OnPlayerMessage(string text)
         {
-            PlaySfx(EnsureClip(ref messageClip, "sfx_message", AudioSynth.Typewriter), 0.45f);
+            PlaySfx(EnsureClip(ref messageClip, "sfx_message", AudioSynth.Typewriter), messageGain);
         }
 
         private void OnPlayerAccusation(string text)
         {
             lastAccuseTime = Time.unscaledTime;
-            PlaySfx(EnsureClip(ref accuseClip, "sfx_accuse", AudioSynth.Accuse), 0.75f);
+            PlaySfx(EnsureClip(ref accuseClip, "sfx_accuse", AudioSynth.Accuse), accuseGain);
         }
 
         private void OnSuspectReply(string text)
         {
-            PlaySfx(EnsureClip(ref replyClip, "sfx_reply", AudioSynth.Reply), 0.35f);
+            PlaySfx(EnsureClip(ref replyClip, "sfx_reply", AudioSynth.Reply), replyGain);
         }
 
         private void OnPartnerHint(string text)
         {
-            PlaySfx(EnsureClip(ref hintClip, "sfx_hint", AudioSynth.Hint), 0.5f);
+            AudioClip clip = EnsureClip(ref hintClip, "sfx_hint", AudioSynth.Hint);
+
+            // Üçüncü ipucu ile 30 sn uyarısı aynı anda (270. sn) gelebilir. Uyarı hemen çalar; not ekranda
+            // gecikmeden görünür (bunu UIManager yapar), yalnız ipucunun SESİ kısa süre ertelenir.
+            if (warningPlayed && Time.unscaledTime - warningTime < hintDeferSeconds)
+            {
+                StopDeferredHint();
+                deferredHint = StartCoroutine(PlayHintLater(clip, hintDeferSeconds));
+                return;
+            }
+
+            PlaySfx(clip, hintGain);
+        }
+
+        // Duraklatmada geri sayım ilerlemez; böylece ertelenen ses duraklatma menüsünün üstünde çalmaz.
+        private IEnumerator PlayHintLater(AudioClip clip, float delay)
+        {
+            float waited = 0f;
+            while (waited < delay)
+            {
+                if (gameManager == null || !gameManager.IsPaused)
+                {
+                    waited += Time.unscaledDeltaTime;
+                }
+                yield return null;
+            }
+            deferredHint = null;
+            PlaySfx(clip, hintGain);
+        }
+
+        private void StopDeferredHint()
+        {
+            if (deferredHint != null)
+            {
+                StopCoroutine(deferredHint);
+                deferredHint = null;
+            }
         }
 
         private void OnBusy(bool value)
@@ -361,7 +462,7 @@ namespace GameStudio
 
         private void OnError(string message)
         {
-            PlaySfx(EnsureClip(ref errorClip, "sfx_error", AudioSynth.Error), 0.4f);
+            PlaySfx(EnsureClip(ref errorClip, "sfx_error", AudioSynth.Error), errorGain);
         }
 
         private void OnMoodChanged(SuspectMood newMood)
@@ -371,7 +472,7 @@ namespace GameStudio
 
             if (becameRattled && gameManager != null && gameManager.CurrentState == GameState.Interrogating)
             {
-                PlaySfx(EnsureClip(ref rattledClip, "sfx_rattled", AudioSynth.Rattled), 0.55f);
+                PlaySfx(EnsureClip(ref rattledClip, "sfx_rattled", AudioSynth.Rattled), rattledGain);
             }
         }
 
@@ -384,6 +485,7 @@ namespace GameStudio
             float delay = sinceAccuse < 0.45f ? 0.45f - sinceAccuse : 0f;
 
             StopPendingResult();
+            StopDeferredHint(); // sonuç sesinin üstüne ertelenmiş ipucu sesi binmesin
             pendingResult = StartCoroutine(PlayResult(won, delay));
         }
 
@@ -397,7 +499,7 @@ namespace GameStudio
             AudioClip clip = won
                 ? EnsureClip(ref winClip, "sfx_win", AudioSynth.Win)
                 : EnsureClip(ref loseClip, "sfx_lose", AudioSynth.Lose);
-            PlaySfx(clip, 0.65f);
+            PlaySfx(clip, resultGain);
         }
 
         private void StopPendingResult()
@@ -438,6 +540,10 @@ namespace GameStudio
         {
             // Açılış karesinde yalnız ortam sesi hazırlanır; kalan 11 klip sonraki karelerde tek tek üretilir.
             ambientClip = LoadOrSynth("ambient_room", AudioSynth.AmbientRoom);
+
+            // Menü müziği ve düğme tıkı yalnız dosyadan yüklenir; dosya yoksa null kalır ve sessiz geçilir.
+            menuClip = Resources.Load<AudioClip>(ResourceFolder + "music_menu");
+            clickClip = Resources.Load<AudioClip>(ResourceFolder + "sfx_ui_click");
         }
 
         private void StartClipWarmupIfNeeded()
@@ -519,6 +625,9 @@ namespace GameStudio
 
             tickSource = NewSource("Tick", null, false);
             sfxSource = NewSource("Sfx", null, false);
+            uiSource = NewSource("Ui", null, false);
+            menuSource = NewSource("Menu", menuClip, true);
+            menuSource.volume = 0f;
         }
 
         private AudioSource NewSource(string label, AudioClip clip, bool loop)
@@ -537,6 +646,57 @@ namespace GameStudio
         // ---------------------------------------------------------------
         // Yardımcılar
         // ---------------------------------------------------------------
+
+        // Menü müziği: menü görünürken gelir ve sürer (yardım ve yapımcılar alt sayfaları dahil, başa sarmaz);
+        // sorguya/dava dosyasına geçerken menuFadeOut sürede tamamen söner, sonra kaynak durur.
+        private void UpdateMenuMusic(float dt)
+        {
+            if (menuSource == null)
+            {
+                return;
+            }
+
+            bool visible = MenuVisible && menuClip != null;
+
+            // Menüye dönüldüğü an eski turun sonuç/uyarı sesleri kesilir (yeni turun sesi menüde kalmasın).
+            if (MenuVisible && !menuWasVisible)
+            {
+                StopPendingResult();
+                StopDeferredHint();
+                if (sfxSource != null) sfxSource.Stop();
+            }
+            menuWasVisible = MenuVisible;
+
+            float target = visible ? menuMusicLevel : 0f;
+            float fade = target > menuSource.volume ? menuFadeIn : menuFadeOut;
+            menuSource.volume = Mathf.MoveTowards(menuSource.volume, target,
+                menuMusicLevel / Mathf.Max(0.01f, fade) * dt);
+
+            if (target > 0f)
+            {
+                if (menuSource.clip != menuClip)
+                {
+                    menuSource.clip = menuClip;
+                }
+                if (!menuSource.isPlaying)
+                {
+                    menuSource.Play();
+                }
+            }
+            else if (menuSource.isPlaying && menuSource.volume <= 0.0001f)
+            {
+                menuSource.Stop();
+            }
+        }
+
+        private void PlayClick()
+        {
+            if (clickClip == null || uiSource == null)
+            {
+                return;
+            }
+            uiSource.PlayOneShot(clickClip, Mathf.Clamp01(clickGain * sfxLevel));
+        }
 
         private void PlaySfx(AudioClip clip, float level)
         {

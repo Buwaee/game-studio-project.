@@ -44,6 +44,13 @@ namespace GameStudio
         [Tooltip("Soru ve suçlamanın en fazla kaç karakter olabileceği. Uzun metin kesilir.")]
         [SerializeField] private int maxInputChars = 300;
 
+        [Header("Yapay zekâ cevabı sınırı")]
+        [Tooltip("Şüphelinin cevabının en fazla kaç karakter olabileceği. Aşarsa son tam cümlede kesilir (ReplyLimiter).")]
+        [SerializeField] private int maxReplyChars = 600;
+
+        [Tooltip("Çevrim içi ortak ipucunun en fazla kaç karakter olabileceği. Aşarsa son tam cümlede kesilir.")]
+        [SerializeField] private int maxHintChars = 350;
+
         [Header("Çevrim dışı mod")]
         [Tooltip("Hazır cevaptan önce en az bekleme (şüpheli 'düşünüyor').")]
         [SerializeField] private float offlineMinDelay = 0.8f;
@@ -54,15 +61,13 @@ namespace GameStudio
         [Tooltip("Cevabın her karakteri için eklenen bekleme (saniye).")]
         [SerializeField] private float offlineDelayPerChar = 0.006f;
 
-        // Oyuncuya gösterilen metinler (İngilizce).
-        private const string OfflineNoticeText =
-            "The line to headquarters has gone dead. You'll have to work from your prepared questions.";
+        // Oyuncuya gösterilen metinler: LocalizationManager tablosundan (anahtarlar gm_*), o anki arayüz dilinde.
+        // Varsayılan dil İngilizce; İngilizce metinler eskisiyle aynıdır.
+        private static string OfflineNoticeText { get { return LocalizationManager.Get("gm_offline_notice"); } }
         private const string EmptyReplyFallback = "...";
-        private const string UnansweredNoticeText =
-            "Your last question went unanswered. Carry on with the prepared questions below.";
-        private const string JudgeOfflineText =
-            "The judge can't be reached. Choose one of the evidence cards.";
-        private const string JudgeRetryText = "The judge can't rule right now. Try again.";
+        private static string UnansweredNoticeText { get { return LocalizationManager.Get("gm_unanswered_notice"); } }
+        private static string JudgeOfflineText { get { return LocalizationManager.Get("gm_judge_offline"); } }
+        private static string JudgeRetryText { get { return LocalizationManager.Get("gm_judge_retry"); } }
 
         // ---- Arayüzün dinleyeceği olaylar ----
         public event Action<GameState> StateChanged;
@@ -87,6 +92,10 @@ namespace GameStudio
         public bool IsOffline { get; private set; }
         public SuspectMood CurrentMood { get; private set; }
 
+        // Duraklatıldı mı? Avukat sayacı, ipucu sayacı ve çevrim dışı cevap beklemesi durur.
+        // Gelmekte olan yapay zekâ cevabı kaybolmaz; olay yine tetiklenir.
+        public bool IsPaused { get; private set; }
+
         // Yazı kutusunun karakter sınırı (arayüz bunu kullanır, sayıyı kopyalamaz).
         public int MaxInputChars => maxInputChars;
 
@@ -95,6 +104,17 @@ namespace GameStudio
         {
             get { return apiManager != null && apiManager.IsApiValid; }
         }
+
+        // Yapımcılar ekranı için: kullanılan modelin adı; bağlantı yoksa null. Anahtar ve adres dönmez.
+        public string ConnectedModelName
+        {
+            get { return apiManager != null ? apiManager.DisplayModelName : null; }
+        }
+
+        // Son verilen ortak ipucu, ÇEVRİM İÇİ turda ortak çağrısı düşünce verilen HAZIR bir not muydu?
+        // Arayüz yalnız bunu küçük bir etiketle ayırır; sohbet kaydına ve yapay zekâ istemlerine girmez.
+        // Tam çevrim dışı turda false kalır (üstte zaten rozet var).
+        public bool LastHintWasPrepared { get; private set; }
 
         // Bu şüpheliyle çevrim dışı tur başlatılabilir mi (sorulabilir en az bir kök hazır soru var mı)?
         // Arayüz anahtarsız oyun notunu buna göre seçer.
@@ -130,7 +150,7 @@ namespace GameStudio
                 {
                     return Array.Empty<string>();
                 }
-                return suspect.accusationOptions;
+                return SuspectText.AccusationOptions(suspect);
             }
         }
 
@@ -164,7 +184,7 @@ namespace GameStudio
 
         private void Update()
         {
-            if (CurrentState != GameState.Interrogating)
+            if (CurrentState != GameState.Interrogating || IsPaused)
             {
                 return;
             }
@@ -196,6 +216,12 @@ namespace GameStudio
             }
         }
 
+        // Duraklatma menüsü açılınca true, kapanınca false. Yalnız sorgu sırasında duraklatılabilir.
+        public void SetPaused(bool paused)
+        {
+            IsPaused = paused && CurrentState == GameState.Interrogating;
+        }
+
         // Arayüz "Sorguya başla" butonunda bunu çağırır.
         public void StartInterrogation()
         {
@@ -206,7 +232,7 @@ namespace GameStudio
 
             if (CurrentSuspect == null)
             {
-                RaiseError("No suspect on file. The interrogation can't begin.");
+                RaiseError(LocalizationManager.Get("gm_no_suspect_begin"));
                 return;
             }
 
@@ -241,7 +267,7 @@ namespace GameStudio
 
             if (IsOffline)
             {
-                RaiseNotice("The line is dead. Pick one of your prepared questions.");
+                RaiseNotice(LocalizationManager.Get("gm_line_dead_question"));
                 return;
             }
 
@@ -255,7 +281,7 @@ namespace GameStudio
                     return;
                 }
 
-                RaiseError("No connection to the suspect: the API key is missing. Put openai_config.json in the project folder or set the OPENAI_API_KEY environment variable.");
+                RaiseError(LocalizationManager.Get("gm_no_key"));
                 return;
             }
 
@@ -275,9 +301,11 @@ namespace GameStudio
                     bool hasMood = PromptManager.TryExtractMood(reply, out mood, out cleaned);
                     if (!hasMood) mood = CurrentMood;
 
-                    // Geçmişe ham (etiketli) cevap yazılır; etiket yoksa o anki ruh hâlinin etiketi eklenir.
-                    // Etiket silinince metin boş kalıyorsa geçmişe de yedek metin yazılır.
-                    string forHistory = reply;
+                    // Uzunluk sınırı kodla uygulanır (ReplyLimiter): ekrana giden ve geçmişe yazılan metin AYNI kesilmiş metindir.
+                    // Geçmişe etiketsiz metin verilir; AddSuspectExchange başına ruh hâli etiketini (yoksa o anki) kendisi koyar.
+                    // Metin boşsa (etiket silinince ya da cevap boşsa) yedek metin her ikisine de yazılır.
+                    cleaned = ReplyLimiter.Limit(cleaned, maxReplyChars);
+                    string forHistory = cleaned;
                     if (string.IsNullOrWhiteSpace(cleaned))
                     {
                         cleaned = EmptyReplyFallback;
@@ -305,7 +333,7 @@ namespace GameStudio
                     }
                     else
                     {
-                        RaiseError("The suspect didn't answer. Try asking again.");
+                        RaiseError(LocalizationManager.Get("gm_suspect_silent"));
                     }
                 },
                 playerWaiting: true);
@@ -361,7 +389,13 @@ namespace GameStudio
         {
             float delay = Mathf.Clamp(offlineMinDelay + reply.Length * offlineDelayPerChar,
                 offlineMinDelay, Mathf.Max(offlineMinDelay, offlineMaxDelay));
-            yield return new WaitForSeconds(delay);
+            // Bekleme duraklatılınca ilerlemez (WaitForSeconds yerine elle sayılır).
+            float waited = 0f;
+            while (waited < delay)
+            {
+                if (!IsPaused) waited += Time.deltaTime;
+                yield return null;
+            }
 
             if (myRound != round || IsGameOver)
             {
@@ -420,7 +454,7 @@ namespace GameStudio
             if (AccusationOptions.Count > 0 && (IsOffline || !IsApiValid))
             {
                 if (!IsOffline) GoOffline();
-                RaiseNotice("The line is dead. Choose one of the evidence cards.");
+                RaiseNotice(LocalizationManager.Get("gm_line_dead_evidence"));
                 return;
             }
 
@@ -520,6 +554,7 @@ namespace GameStudio
         private void ResetRound()
         {
             round++;
+            IsPaused = false;
 
             if (offlineReplyRoutine != null)
             {
@@ -549,7 +584,7 @@ namespace GameStudio
 
             if (suspect == null)
             {
-                RaiseError("No suspect on file. Assign a SuspectProfile to the PromptManager.");
+                RaiseError(LocalizationManager.Get("gm_no_suspect_assign"));
             }
         }
 
@@ -641,7 +676,8 @@ namespace GameStudio
                     }
                 }
 
-                if (unlocked) list.Add(q);
+                // Türkçe seçiliyse sorunun görünen metni çevrilmiş kopya olur (id, requires, mood aynı kalır).
+                if (unlocked) list.Add(SuspectText.Question(suspect, q));
             }
             return list;
         }
@@ -735,8 +771,13 @@ namespace GameStudio
                     // Tur bu arada çevrim dışına geçtiyse çevrim içi ipucu gösterilmez ve kaydedilmez.
                     if (IsGameOver || IsOffline) return;
 
-                    promptManager.RecordPartnerHint(hint);
-                    if (PartnerHint != null) PartnerHint(hint);
+                    // Aynı sınır ipucuna da uygulanır; geçmişe ve ekrana aynı kesilmiş metin gider.
+                    string limitedHint = ReplyLimiter.Limit(hint, maxHintChars);
+                    if (limitedHint.Length == 0) return; // boş ipucu ne gösterilir ne kaydedilir
+
+                    promptManager.RecordPartnerHint(limitedHint);
+                    LastHintWasPrepared = false;
+                    if (PartnerHint != null) PartnerHint(limitedHint);
                 },
                 error =>
                 {
@@ -765,11 +806,12 @@ namespace GameStudio
 
             while (offlineHintIndex < suspect.offlineHints.Length)
             {
-                string hint = suspect.offlineHints[offlineHintIndex];
+                string hint = SuspectText.OfflineHint(suspect, offlineHintIndex);
                 offlineHintIndex++;
                 if (string.IsNullOrWhiteSpace(hint)) continue;
 
                 if (promptManager != null) promptManager.RecordPartnerHint(hint);
+                LastHintWasPrepared = !IsOffline; // çevrim içi turda ortak çağrısı düşünce verilen hazır not
                 if (PartnerHint != null) PartnerHint(hint.Trim());
                 return true;
             }
@@ -794,6 +836,7 @@ namespace GameStudio
             }
 
             judging = false;
+            IsPaused = false;
             SetBusy(false);
             SetState(won ? GameState.Won : GameState.Lost);
             if (GameOver != null) GameOver(won, reason);

@@ -112,7 +112,26 @@ namespace GameStudio
 
             public string PreprocessText(string text)
             {
-                return text == null ? "" : text.ToUpperInvariant();
+                if (text == null) return "";
+                // Türkçede küçük i → İ ve ı → I olmalı (ŞÜPHELİ); İngilizcede i → I kalır.
+                if (SuspectText.IsTurkish) text = text.Replace('i', 'İ');
+                return text.Replace('ı', 'I').ToUpperInvariant();
+            }
+        }
+
+        // Dil değişince büyük harfe çevrilen başlıklar yeniden kurulur. TMP, ham metin aynıysa (ör. ortağın adı)
+        // metni yeniden işlemez; eski dilin büyük harfi (ARTİE) kalırdı. Boşaltıp geri yazmak ön işlemeyi yeniden çalıştırır.
+        public static void RefreshUpperCase(Transform root)
+        {
+            if (root == null) return;
+            TMP_Text[] texts = root.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                TMP_Text t = texts[i];
+                if (t == null || !(t.textPreprocessor is InvariantUpperCase)) continue;
+                string raw = t.text;
+                t.text = "";
+                t.text = raw;
             }
         }
 
@@ -156,20 +175,20 @@ namespace GameStudio
             switch (style)
             {
                 case NoirButtonStyle.Danger:
-                    normal = new Color(0.30f, 0.07f, 0.06f, 0.92f);
-                    hover = new Color(0.48f, 0.11f, 0.09f, 0.95f);
+                    normal = new Color(0.26f, 0.065f, 0.055f, 0.94f);
+                    hover = new Color(0.44f, 0.10f, 0.085f, 0.96f);
                     break;
                 case NoirButtonStyle.Secondary:
-                    normal = new Color(0.08f, 0.09f, 0.13f, 0.9f);
-                    hover = new Color(0.16f, 0.15f, 0.15f, 0.95f);
+                    normal = new Color(0.075f, 0.070f, 0.075f, 0.92f);
+                    hover = new Color(0.17f, 0.145f, 0.12f, 0.96f);
                     break;
                 case NoirButtonStyle.Choice:
-                    normal = selected ? new Color(0.36f, 0.25f, 0.08f, 0.95f) : new Color(0.07f, 0.085f, 0.12f, 0.9f);
-                    hover = selected ? new Color(0.44f, 0.31f, 0.10f, 0.98f) : new Color(0.18f, 0.15f, 0.10f, 0.95f);
+                    normal = selected ? new Color(0.33f, 0.24f, 0.13f, 0.96f) : new Color(0.075f, 0.072f, 0.082f, 0.92f);
+                    hover = selected ? new Color(0.42f, 0.30f, 0.16f, 0.98f) : new Color(0.17f, 0.14f, 0.10f, 0.96f);
                     break;
                 default:
-                    normal = new Color(0.20f, 0.14f, 0.05f, 0.92f);
-                    hover = new Color(0.34f, 0.24f, 0.08f, 0.96f);
+                    normal = new Color(0.20f, 0.145f, 0.095f, 0.94f);
+                    hover = new Color(0.34f, 0.25f, 0.15f, 0.97f);
                     break;
             }
 
@@ -282,7 +301,7 @@ namespace GameStudio
             TextMeshProUGUI placeholder = CreateText("Placeholder", area, placeholderText, fontSize, NoirArt.TextFaint, align, FontStyles.Italic);
             Stretch(placeholder.rectTransform);
             placeholder.textWrappingMode = multiLine ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            placeholder.overflowMode = multiLine ? TextOverflowModes.Overflow : TextOverflowModes.Ellipsis;
+            placeholder.overflowMode = multiLine ? TextOverflowModes.Overflow : TextOverflowModes.Truncate;
 
             TextMeshProUGUI text = CreateText("Text", area, "", fontSize, NoirArt.Text, align);
             Stretch(text.rectTransform);
@@ -310,11 +329,11 @@ namespace GameStudio
             input.navigation = nav;
 
             ColorBlock cb = input.colors;
-            cb.normalColor = new Color(0.03f, 0.04f, 0.065f, 0.95f);
-            cb.highlightedColor = new Color(0.06f, 0.065f, 0.09f, 0.97f);
-            cb.selectedColor = new Color(0.07f, 0.07f, 0.08f, 0.98f);
+            cb.normalColor = new Color(0.035f, 0.035f, 0.045f, 0.96f);
+            cb.highlightedColor = new Color(0.065f, 0.060f, 0.065f, 0.97f);
+            cb.selectedColor = new Color(0.075f, 0.068f, 0.068f, 0.98f);
             cb.pressedColor = cb.selectedColor;
-            cb.disabledColor = new Color(0.03f, 0.04f, 0.06f, 0.6f);
+            cb.disabledColor = new Color(0.035f, 0.035f, 0.045f, 0.6f);
             cb.colorMultiplier = 1f;
             input.colors = cb;
 
